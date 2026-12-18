@@ -28,6 +28,7 @@ def aggregate_seeds(seed_runs: list[dict]) -> dict:
     methods = list(seed_runs[0]["results"][tasks[0]].keys())
     metrics = list(seed_runs[0]["results"][tasks[0]][methods[0]].keys())
 
+    ddof = 1 if len(seed_runs) > 1 else 0
     agg: dict[str, dict[str, dict[str, float]]] = {}
     for task in tasks:
         agg[task] = {}
@@ -36,7 +37,7 @@ def aggregate_seeds(seed_runs: list[dict]) -> dict:
             for k in metrics:
                 vals = [float(r["results"][task][m][k]) for r in seed_runs]
                 row[k] = float(np.mean(vals))
-                row[f"{k}_std"] = float(np.std(vals))
+                row[f"{k}_std"] = float(np.std(vals, ddof=ddof))
             agg[task][m] = row
 
     # Overall mean across the 5 obstacle tasks (excluding trivial OpenGoal)
@@ -53,13 +54,14 @@ def aggregate_seeds(seed_runs: list[dict]) -> dict:
         ]
         overall[m] = {
             "obstacle5_success": float(np.mean(seed_means)),
-            "obstacle5_success_std": float(np.std(seed_means)),
+            "obstacle5_success_std": float(np.std(seed_means, ddof=ddof)),
             "all6_success": float(np.mean(all6_means)),
-            "all6_success_std": float(np.std(all6_means)),
+            "all6_success_std": float(np.std(all6_means, ddof=ddof)),
         }
 
     train_summary = {
-        "n_samples": int(seed_runs[0]["train"]["n_samples"]),
+        "n_samples_mean": float(np.mean([r["train"]["n_samples"] for r in seed_runs])),
+        "n_samples_per_seed": [int(r["train"]["n_samples"]) for r in seed_runs],
         "val_1step_acc": float(np.mean([r["train"]["val_1step_acc"] for r in seed_runs])),
         "val_1step_tp": float(np.mean([r["train"]["val_1step_tp"] for r in seed_runs])),
         "val_1step_fp": float(np.mean([r["train"]["val_1step_fp"] for r in seed_runs])),
@@ -105,7 +107,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the BackLoop 6-task planning benchmark.")
     parser.add_argument("--n-snippets", type=int, default=24_000, help="Total 1-step training snippets.")
     parser.add_argument("--n-eval", type=int, default=24, help="Held-out test episodes per task per seed.")
-    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1], help="Training seeds to run.")
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4], help="Training seeds to run.")
     parser.add_argument("--feas-steps", type=int, default=3000, help="Feasibility critic Adam steps.")
     parser.add_argument("--mdn-steps", type=int, default=2600, help="Backward/Forward MDN Adam steps.")
     parser.add_argument("--lived-macros", type=int, default=90, help="Lived exploratory macros for Runnalls banks.")

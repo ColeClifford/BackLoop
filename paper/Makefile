@@ -3,11 +3,14 @@ BIBTEX   := $(shell command -v bibtex || echo /Library/TeX/texbin/bibtex)
 
 TARGET   := main
 
-.PHONY: all pdf clean distclean check
+.PHONY: all pdf sync clean distclean check
 
-all: pdf
+all: pdf sync
 
 pdf: $(TARGET).pdf
+
+sync: $(TARGET).pdf
+	cp $(TARGET).pdf ../website/backloop_paper.pdf
 
 $(TARGET).pdf: $(TARGET).tex references.bib
 	$(PDFLATEX) -interaction=nonstopmode -halt-on-error $(TARGET)

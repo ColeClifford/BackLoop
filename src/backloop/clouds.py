@@ -54,17 +54,19 @@ def runnalls_kl_cost_pair(
 def runnalls_compress_visits(
     visits: np.ndarray,
     *,
-    max_clouds: int = 72,
+    max_clouds: int = 56,
     init_var: float = 0.012,
-    merge_radius: float = 0.14,
+    merge_radius: float = 0.06,
 ) -> RunnallsCloudBank:
     """Compress raw continuous state visits ``(T, 5)`` into ``<= max_clouds`` Gaussian macro-clouds.
 
-    1. Fast online proximity absorption (within ``merge_radius``) via exact moment matching.
-    2. Whenever cloud count exceeds ``max_clouds``, merges the pair minimizing the
-       Runnalls (2007) KL-divergence upper bound.
+    1. Fast online near-duplicate absorption (within ``merge_radius``) via exact moment matching.
+    2. Whenever cloud count exceeds ``max_clouds``, repeatedly merges the exact globally optimal
+       pair ``(i, j)`` minimizing the Runnalls (2007) KL-divergence upper bound.
     Zero hand-coded grids or domain shift offsets — driven purely by lived visits.
     """
+    if max_clouds < 1:
+        raise ValueError(f"max_clouds must be >= 1, got {max_clouds}")
     if len(visits) == 0:
         return RunnallsCloudBank(
             weights=np.zeros((0,), dtype=np.float32),
@@ -107,30 +109,36 @@ def runnalls_compress_visits(
 
     while len(m_list) > max_clouds:
         n = len(m_list)
-        means_mat = np.stack(m_list, axis=0)[:, :4]
-        diff = means_mat[:, None, :] - means_mat[None, :, :]
-        d2 = np.sum(diff * diff, axis=-1) + np.eye(n, dtype=np.float32) * 1e6
-        nn_idx = np.argmin(d2, axis=1)
-        best_cost = float("inf")
-        best_pair = (0, 1)
-        for i in range(n):
-            j = int(nn_idx[i])
-            if i == j:
-                continue
-            cost = runnalls_kl_cost_pair(
-                w_list[i], m_list[i][:4], v_list[i], w_list[j], m_list[j][:4], v_list[j]
-            )
-            if cost < best_cost:
-                best_cost = cost
-                best_pair = (min(i, j), max(i, j))
-        i, j = best_pair
-        ws = w_list[i] + w_list[j]
-        mu = (w_list[i] * m_list[i][:4] + w_list[j] * m_list[j][:4]) / ws
-        d1 = m_list[i][:4] - mu
-        d2_v = m_list[j][:4] - mu
-        v_new = (w_list[i] * (v_list[i] + d1 * d1) + w_list[j] * (v_list[j] + d2_v * d2_v)) / ws
-        w_list[i] = ws
-        m_list[i][:4] = mu
+        w_arr = np.asarray(w_list, dtype=np.float64)
+        m_arr = np.stack(m_list, axis=0)[:, :4].astype(np.float64)
+        v_arr = np.stack(v_list, axis=0).astype(np.float64)
+
+        # Exact vectorized pairwise Runnalls (2007) KL upper bound across all pairs (i < j)
+        ws = w_arr[:, None] + w_arr[None, :]
+        mu = (w_arr[:, None, None] * m_arr[:, None, :] + w_arr[None, :, None] * m_arr[None, :, :]) / np.maximum(
+            ws[:, :, None], 1e-12
+        )
+        d1 = m_arr[:, None, :] - mu
+        d2 = m_arr[None, :, :] - mu
+        v_merge = (
+            w_arr[:, None, None] * (v_arr[:, None, :] + d1 * d1)
+            + w_arr[None, :, None] * (v_arr[None, :, :] + d2 * d2)
+        ) / np.maximum(ws[:, :, None], 1e-12)
+
+        logdet_single = np.sum(np.log(np.maximum(v_arr, 1e-8)), axis=-1)
+        logdet_merge = np.sum(np.log(np.maximum(v_merge, 1e-8)), axis=-1)
+        costs = 0.5 * (ws * logdet_merge - w_arr[:, None] * logdet_single[:, None] - w_arr[None, :] * logdet_single[None, :])
+        tri_i, tri_j = np.triu_indices(n, k=1)
+        flat_best = int(np.argmin(costs[tri_i, tri_j]))
+        i, j = int(tri_i[flat_best]), int(tri_j[flat_best])
+
+        ws_ij = w_list[i] + w_list[j]
+        mu_ij = (w_list[i] * m_list[i][:4] + w_list[j] * m_list[j][:4]) / ws_ij
+        d1_ij = m_list[i][:4] - mu_ij
+        d2_ij = m_list[j][:4] - mu_ij
+        v_new = (w_list[i] * (v_list[i] + d1_ij * d1_ij) + w_list[j] * (v_list[j] + d2_ij * d2_ij)) / ws_ij
+        w_list[i] = ws_ij
+        m_list[i][:4] = mu_ij
         v_list[i] = v_new.astype(np.float32)
         w_list.pop(j)
         m_list.pop(j)

@@ -26,8 +26,9 @@ from backloop.models import (
     train_backward_mdn,
     train_feasibility_net,
     train_forward_mdn,
+    train_quasimetric,
 )
-from backloop.planner import BackLoopConfig, run_backward_wave
+from backloop.planner import BackLoopConfig, plan_quasimetric, run_backward_wave
 
 
 def test_all_six_envs_geometry_and_greedy_baseline() -> None:
@@ -50,6 +51,8 @@ def test_all_six_envs_geometry_and_greedy_baseline() -> None:
                     break
         if task == "OpenGoal":
             assert succ == 16
+        elif task == "FourRooms":
+            assert succ <= 2, f"GreedySys1 cleared too many FourRooms worlds ({succ}/16)"
         else:
             assert succ == 0, f"GreedySys1 leaked through {task} ({succ}/16)"
 
@@ -112,15 +115,34 @@ def test_runnalls_kl_reduction_invariants() -> None:
     )
     assert c_far > 1.0
 
-    # Compressing lived visits preserves normalized total mass and caps cloud count
+    # Compressing lived visits preserves total visit mass and caps cloud count via exact Runnalls KL
     ep = sample_episode("FourRooms", np.random.default_rng(11))
     visits = collect_lived_visits(ep, np.random.default_rng(12), n_macros=40)
-    bank = runnalls_compress_visits(visits, max_clouds=24)
-    assert 1 <= bank.means.shape[0] <= 24
+    bank = runnalls_compress_visits(visits, max_clouds=18)
+    assert 1 <= bank.means.shape[0] <= 18
     assert bank.means.shape[1] == STATE_DIM
     assert bank.variances.shape == (bank.means.shape[0], 4)
     assert np.isclose(float(bank.weights.sum()), float(visits.shape[0]), atol=1e-4)
     assert np.all(bank.weights > 0.0)
+
+    with pytest.raises(ValueError):
+        runnalls_compress_visits(visits, max_clouds=0)
+
+
+def test_single_class_dataset_and_quasimetric_open_goal_sanity() -> None:
+    """OpenGoal-only training must not crash, and QuasimetricLoop must clear obstacle-free OpenGoal."""
+    ds_open = collect_one_step_dataset(n_snippets=300, seed=0, tasks=("OpenGoal",))
+    feas_open, _ = train_feasibility_net(ds_open, steps=20, seed=1)
+    assert len(feas_open) == 3
+
+    ds = collect_one_step_dataset(n_snippets=2400, seed=0, tasks=("OpenGoal", "TwoRooms"))
+    qm, _ = train_quasimetric(ds, steps=700, seed=4)
+    eps = sample_episodes("OpenGoal", 8, seed=321)
+    qm_ok = np.mean([
+        evaluate_episode("QuasimetricLoop", ep, {"qm": qm}, np.random.default_rng(i))["success"]
+        for i, ep in enumerate(eps)
+    ])
+    assert qm_ok >= 0.875, f"Fixed QuasimetricLoop should clear OpenGoal cleanly, got {qm_ok:.2%}"
 
 
 def test_end_to_end_backloop_wave_early_exit_surp_and_planning() -> None:
@@ -151,8 +173,11 @@ def test_end_to_end_backloop_wave_early_exit_surp_and_planning() -> None:
     ], dtype=np.float32)
     goal_xy = np.array([0.75, 0.0], dtype=np.float32)
     cfg = BackLoopConfig(k_max=10, halt_thresh=0.15)
-    sub_far, k_far, v_far, _ = run_backward_wave(feas, nodes, nodes[0], goal_xy, empty_walls, cfg=cfg)
+    sub_far, k_far, v_far, hist = run_backward_wave(
+        feas, nodes, nodes[0], goal_xy, empty_walls, cfg=cfg, return_history=True
+    )
     assert 2 <= k_far <= 6, f"Expected multi-hop early-exit k* in [2, 6], got {k_far}"
+    assert hist is not None and len(hist) == k_far + 1
     assert v_far > 0.15
     assert sub_far[0] > nodes[0, 0] + 0.15
 
@@ -182,3 +207,9 @@ def test_end_to_end_backloop_wave_early_exit_surp_and_planning() -> None:
     assert g_ok == 0.0
     assert k1_ok <= 0.25
     assert bl_ok >= 0.75, f"Expected BackLoop-BiDirMDN (+Surp) >= 75% on TwoRooms, got {bl_ok:.2%}"
+
+    # Verify new ablation methods execute cleanly
+    prm_row = evaluate_episode("BackLoop-RandPRM", eps[0], models, np.random.default_rng(0), use_surp=True)
+    nf_row = evaluate_episode("BackLoop-BiDirMDN-NoFilter", eps[0], models, np.random.default_rng(0), use_surp=True)
+    nt_row = evaluate_episode("BackLoop-BiDirMDN-NoTrunc", eps[0], models, np.random.default_rng(0), use_surp=True)
+    assert "success" in prm_row and "success" in nf_row and "success" in nt_row

@@ -36,6 +36,7 @@ from backloop.planner import (
     plan_hybrid,
     plan_one_step_bc,
     plan_quasimetric,
+    plan_rand_prm,
     plan_runnalls_mem,
 )
 
@@ -83,6 +84,10 @@ def evaluate_episode(
             sub, k_used, _, n_nodes = plan_grid_loop(
                 models["feas"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
             )
+        elif method == "BackLoop-RandPRM":
+            sub, k_used, _, n_nodes = plan_rand_prm(
+                models["feas"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
+            )
         elif method == "BackLoop-BwdMDN":
             sub, k_used, _, n_nodes = plan_backward_gen(
                 models["feas"], models["bwd"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
@@ -91,13 +96,25 @@ def evaluate_episode(
             sub, k_used, _, n_nodes = plan_bidir_gen(
                 models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
             )
+        elif method == "BackLoop-BiDirMDN-NoFilter":
+            sub, k_used, _, n_nodes = plan_bidir_gen(
+                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, ep.walls, rng,
+                cfg=cfg, failed_edges=fe, filter_collisions=False,
+            )
+        elif method == "BackLoop-BiDirMDN-NoTrunc":
+            sub, k_used, _, n_nodes = plan_bidir_gen(
+                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, ep.walls, rng,
+                cfg=replace(cfg, truncate_goal=False, goal_sigma=0.45), failed_edges=fe,
+            )
         elif method == "BackLoop-Runnalls":
-            assert cloud_bank is not None
+            if cloud_bank is None:
+                raise ValueError("BackLoop-Runnalls requires a non-None cloud_bank.")
             sub, k_used, _, n_nodes = plan_runnalls_mem(
                 models["feas"], cloud_bank, cur, ep.goal_xy, ep.walls, cfg=cfg, failed_edges=fe
             )
         elif method == "BackLoop-Hybrid":
-            assert cloud_bank is not None
+            if cloud_bank is None:
+                raise ValueError("BackLoop-Hybrid requires a non-None cloud_bank.")
             sub, k_used, _, n_nodes = plan_hybrid(
                 models["feas"], models["bwd"], models["fwd"], cloud_bank, cur, ep.goal_xy, ep.walls, rng,
                 cfg=cfg, failed_edges=fe,
@@ -186,8 +203,11 @@ def run_suite_benchmark(
     configs.extend([
         ("BackLoop-Grid (No-Surp)", "BackLoop-Grid", False),
         ("BackLoop-Grid (+Surp)", "BackLoop-Grid", True),
+        ("BackLoop-RandPRM (+Surp)", "BackLoop-RandPRM", True),
         ("BackLoop-BiDirMDN (No-Surp)", "BackLoop-BiDirMDN", False),
         ("BackLoop-BiDirMDN (+Surp)", "BackLoop-BiDirMDN", True),
+        ("BackLoop-BiDirMDN-NoFilter (+Surp)", "BackLoop-BiDirMDN-NoFilter", True),
+        ("BackLoop-BiDirMDN-NoTrunc (+Surp)", "BackLoop-BiDirMDN-NoTrunc", True),
         ("BackLoop-Runnalls (No-Surp)", "BackLoop-Runnalls", False),
         ("BackLoop-Runnalls (+Surp)", "BackLoop-Runnalls", True),
         ("BackLoop-Hybrid (No-Surp)", "BackLoop-Hybrid", False),
@@ -199,7 +219,7 @@ def run_suite_benchmark(
         eps = sample_episodes(task, n_eval_per_task, seed=eval_seed + t_i * 100)
         mem_rng = np.random.default_rng(eval_seed + 555 + t_i * 31)
         banks = [
-            runnalls_compress_visits(collect_lived_visits(ep, mem_rng, n_macros=lived_macros_per_world), max_clouds=72)
+            runnalls_compress_visits(collect_lived_visits(ep, mem_rng, n_macros=lived_macros_per_world), max_clouds=56)
             for ep in eps
         ]
         results[task] = {}

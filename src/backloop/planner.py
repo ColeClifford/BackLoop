@@ -11,6 +11,7 @@ from backloop.clouds import RunnallsCloudBank
 from backloop.envs import (
     AGENT_RADIUS,
     BOX_RADIUS,
+    MAX_MACRO_REACH,
     MAX_WALLS,
     WALL_FEAT_DIM,
     is_in_collision,
@@ -21,8 +22,8 @@ from backloop.models import (
     MDN_MODES,
     apply_mlp,
     eval_feasibility_matrix_jax,
-    pair_features_jax,
     propose_mdn_modes_jax,
+    quasimetric_dist_jax,
 )
 
 
@@ -36,6 +37,7 @@ class BackLoopConfig:
     halt_thresh: float = 0.12
     goal_sigma: float = 0.14
     goal_trunc_mult: float = 2.2
+    truncate_goal: bool = True
     inhibit_src_sigma: float = 0.18
     inhibit_dst_sigma: float = 0.22
     inhibit_strength: float = 0.95
@@ -71,6 +73,8 @@ def run_backward_wave(
        and **EXITS EARLY** at the first iteration ``k*`` where ``V^(k*)[0] > halt_thresh``.
     5. Selects the 1-hop subgoal ``j* = argmax_j E[0, j] * V^(k*-1)[j]`` for System-1 execution.
     """
+    if cfg.k_max < 1:
+        raise ValueError(f"cfg.k_max must be >= 1, got {cfg.k_max}")
     E = np.asarray(eval_feasibility_matrix_jax(feas_params, jnp.asarray(nodes), jnp.asarray(walls)), dtype=np.float64)
     if failed_edges:
         for f_src, f_dst in failed_edges:
@@ -83,11 +87,11 @@ def run_backward_wave(
     E_clean = np.where(E >= cfg.edge_thresh, E, 0.0)
 
     d2_goal = np.sum((nodes[:, :2] - goal_xy[None, :]) ** 2, axis=1)
-    V = np.where(
-        d2_goal <= (cfg.goal_trunc_mult * cfg.goal_sigma) ** 2,
-        np.exp(-0.5 * d2_goal / (cfg.goal_sigma ** 2)),
-        0.0,
-    )
+    V_raw = np.exp(-0.5 * d2_goal / (cfg.goal_sigma ** 2))
+    if cfg.truncate_goal:
+        V = np.where(d2_goal <= (cfg.goal_trunc_mult * cfg.goal_sigma) ** 2, V_raw, 0.0)
+    else:
+        V = V_raw
     V_prev = V.copy()
     history = [V.copy()] if return_history else None
 
@@ -171,12 +175,54 @@ def build_grid_scaffold(
                     nodes.append(
                         np.array([post_agent[0], post_agent[1], shifted_box[0], shifted_box[1], 1.0], dtype=np.float32)
                     )
-                nodes.append(np.array([goal_xy[0], goal_xy[1], shifted_box[0], shifted_box[1], 1.0], dtype=np.float32))
+                if max(abs(float(goal_xy[0] - shifted_box[0])), abs(float(goal_xy[1] - shifted_box[1]))) > (
+                    AGENT_RADIUS + BOX_RADIUS
+                ):
+                    nodes.append(np.array([goal_xy[0], goal_xy[1], shifted_box[0], shifted_box[1], 1.0], dtype=np.float32))
                 for pt in free_pts:
                     if max(abs(float(pt[0] - shifted_box[0])), abs(float(pt[1] - shifted_box[1]))) > (
                         AGENT_RADIUS + BOX_RADIUS
                     ):
                         nodes.append(np.array([pt[0], pt[1], shifted_box[0], shifted_box[1], 1.0], dtype=np.float32))
+    return np.stack(nodes, axis=0).astype(np.float32)
+
+
+def build_random_prm_clouds(
+    state: np.ndarray,
+    goal_xy: np.ndarray,
+    walls: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    n_spatial: int = 54,
+) -> np.ndarray:
+    """Uniform collision-free PRM baseline with matched node count (zero MDN proposals)."""
+    bon = float(state[4])
+    cur_box = state[2:4].copy()
+    nodes: list[np.ndarray] = [
+        state.astype(np.float32),
+        np.array([goal_xy[0], goal_xy[1], cur_box[0], cur_box[1], bon], dtype=np.float32),
+    ]
+    if bon < 0.5:
+        for _ in range(n_spatial):
+            pt = sample_valid_agent_xy(rng, walls, None)
+            nodes.append(np.array([pt[0], pt[1], 0.0, 0.0, 0.0], dtype=np.float32))
+    else:
+        # Split budget evenly between current box pose and random collision-free box poses
+        n_cur = n_spatial // 2
+        for _ in range(n_cur):
+            pt = sample_valid_agent_xy(rng, walls, cur_box)
+            nodes.append(np.array([pt[0], pt[1], cur_box[0], cur_box[1], 1.0], dtype=np.float32))
+        n_boxes = 4
+        per_box = max(1, (n_spatial - n_cur) // n_boxes)
+        for _ in range(n_boxes):
+            b_rand = sample_valid_box_xy(rng, walls)
+            if max(abs(float(goal_xy[0] - b_rand[0])), abs(float(goal_xy[1] - b_rand[1]))) > (
+                AGENT_RADIUS + BOX_RADIUS
+            ):
+                nodes.append(np.array([goal_xy[0], goal_xy[1], b_rand[0], b_rand[1], 1.0], dtype=np.float32))
+            for _ in range(per_box):
+                pt = sample_valid_agent_xy(rng, walls, b_rand)
+                nodes.append(np.array([pt[0], pt[1], b_rand[0], b_rand[1], 1.0], dtype=np.float32))
     return np.stack(nodes, axis=0).astype(np.float32)
 
 
@@ -193,6 +239,7 @@ def _expand_mdn_clouds(
     frontier_cap: int = 16,
     budget: int = 128,
     merge_rad: float = 0.14,
+    filter_collisions: bool = True,
 ) -> None:
     bon = float(state[4])
     frontier = list(frontier_init)
@@ -222,7 +269,8 @@ def _expand_mdn_clouds(
                     if bon < 0.5 or float(np.linalg.norm(pt[2:4] - batch[fi, 2:4])) < 0.08:
                         noise[2:4] = 0.0
                     pt_s = pt.copy()
-                    pt_s[:4] = np.clip(pt[:4] + noise, -0.88, 0.88)
+                    pt_s[:2] = np.clip(pt[:2] + noise[:2], -0.88, 0.88)
+                    pt_s[2:4] = np.clip(pt[2:4] + noise[2:4], -0.80, 0.80) if bon > 0.5 else 0.0
                     flat_cands.append((p_w * 0.75 + b_bonus, pt_s))
 
         flat_cands.sort(key=lambda t: t[0], reverse=True)
@@ -230,15 +278,16 @@ def _expand_mdn_clouds(
         for _, cand in flat_cands:
             if len(clouds) >= budget:
                 break
-            if is_in_collision(cand[:2], walls, margin=AGENT_RADIUS + 0.01):
-                continue
-            if bon > 0.5:
-                if is_in_collision(cand[2:4], walls, margin=BOX_RADIUS - 0.002):
+            if filter_collisions:
+                if is_in_collision(cand[:2], walls, margin=AGENT_RADIUS + 0.01):
                     continue
-                if max(abs(float(cand[0] - cand[2])), abs(float(cand[1] - cand[3]))) < (
-                    AGENT_RADIUS + BOX_RADIUS - 0.005
-                ):
-                    continue
+                if bon > 0.5:
+                    if is_in_collision(cand[2:4], walls, margin=BOX_RADIUS - 0.002):
+                        continue
+                    if max(abs(float(cand[0] - cand[2])), abs(float(cand[1] - cand[3]))) < (
+                        AGENT_RADIUS + BOX_RADIUS - 0.005
+                    ):
+                        continue
             dists = np.linalg.norm(clouds_mat[:, :4] - cand[None, :4], axis=1)
             if float(np.min(dists)) < merge_rad:
                 continue
@@ -268,6 +317,7 @@ def build_backward_mdn_clouds(
     *,
     n_rounds: int = 5,
     max_nodes: int = 128,
+    filter_collisions: bool = True,
 ) -> np.ndarray:
     """Zero-grid, zero-visit clouds grown strictly backward from termination via learned MDN."""
     bon = float(state[4])
@@ -281,7 +331,18 @@ def build_backward_mdn_clouds(
             ):
                 seeds.append(np.array([goal_xy[0], goal_xy[1], b_rand[0], b_rand[1], 1.0], dtype=np.float32))
     clouds: list[np.ndarray] = [state.astype(np.float32), *seeds]
-    _expand_mdn_clouds(bwd_params, clouds, seeds, walls, state, state.astype(np.float32), rng, n_rounds=n_rounds, budget=max_nodes)
+    _expand_mdn_clouds(
+        bwd_params,
+        clouds,
+        seeds,
+        walls,
+        state,
+        state.astype(np.float32),
+        rng,
+        n_rounds=n_rounds,
+        budget=max_nodes,
+        filter_collisions=filter_collisions,
+    )
     return np.stack(clouds, axis=0).astype(np.float32)
 
 
@@ -296,13 +357,25 @@ def build_bidir_mdn_clouds(
     fwd_rounds: int = 2,
     bwd_rounds: int = 4,
     max_nodes: int = 128,
+    filter_collisions: bool = True,
 ) -> np.ndarray:
     """Zero-grid, zero-visit bidirectional 1-step MDN cloud expansion (handles partial-state goals!)."""
     bon = float(state[4])
     goal_ref = np.array([goal_xy[0], goal_xy[1], state[2], state[3], bon], dtype=np.float32)
     clouds: list[np.ndarray] = [state.astype(np.float32)]
 
-    _expand_mdn_clouds(fwd_params, clouds, [state.astype(np.float32)], walls, state, goal_ref, rng, n_rounds=fwd_rounds, budget=max_nodes // 2)
+    _expand_mdn_clouds(
+        fwd_params,
+        clouds,
+        [state.astype(np.float32)],
+        walls,
+        state,
+        goal_ref,
+        rng,
+        n_rounds=fwd_rounds,
+        budget=max_nodes // 2,
+        filter_collisions=filter_collisions,
+    )
 
     goal_seeds: list[np.ndarray] = [goal_ref]
     if bon > 0.5:
@@ -319,7 +392,18 @@ def build_bidir_mdn_clouds(
         if len(clouds) < max_nodes:
             clouds.append(gs)
 
-    _expand_mdn_clouds(bwd_params, clouds, goal_seeds, walls, state, state.astype(np.float32), rng, n_rounds=bwd_rounds, budget=max_nodes)
+    _expand_mdn_clouds(
+        bwd_params,
+        clouds,
+        goal_seeds,
+        walls,
+        state,
+        state.astype(np.float32),
+        rng,
+        n_rounds=bwd_rounds,
+        budget=max_nodes,
+        filter_collisions=filter_collisions,
+    )
     return np.stack(clouds, axis=0).astype(np.float32)
 
 
@@ -343,6 +427,22 @@ def plan_grid_loop(
     return sub, k_used, v0, int(nodes.shape[0])
 
 
+def plan_rand_prm(
+    feas_params,
+    state: np.ndarray,
+    goal_xy: np.ndarray,
+    walls: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    cfg: BackLoopConfig = DEFAULT_CONFIG,
+    failed_edges: list[tuple[np.ndarray, np.ndarray]] | None = None,
+) -> tuple[np.ndarray, int, float, int]:
+    """Uniform collision-free PRM ablation (same critic and +Surp, zero MDN proposals)."""
+    nodes = build_random_prm_clouds(state, goal_xy, walls, rng)
+    sub, k_used, v0, _ = run_backward_wave(feas_params, nodes, state, goal_xy, walls, cfg=cfg, failed_edges=failed_edges)
+    return sub, k_used, v0, int(nodes.shape[0])
+
+
 def plan_backward_gen(
     feas_params,
     bwd_params,
@@ -353,8 +453,11 @@ def plan_backward_gen(
     *,
     cfg: BackLoopConfig = DEFAULT_CONFIG,
     failed_edges: list[tuple[np.ndarray, np.ndarray]] | None = None,
+    filter_collisions: bool = True,
 ) -> tuple[np.ndarray, int, float, int]:
-    nodes = build_backward_mdn_clouds(bwd_params, state, goal_xy, walls, rng)
+    nodes = build_backward_mdn_clouds(
+        bwd_params, state, goal_xy, walls, rng, filter_collisions=filter_collisions
+    )
     sub, k_used, v0, _ = run_backward_wave(feas_params, nodes, state, goal_xy, walls, cfg=cfg, failed_edges=failed_edges)
     return sub, k_used, v0, int(nodes.shape[0])
 
@@ -370,8 +473,11 @@ def plan_bidir_gen(
     *,
     cfg: BackLoopConfig = DEFAULT_CONFIG,
     failed_edges: list[tuple[np.ndarray, np.ndarray]] | None = None,
+    filter_collisions: bool = True,
 ) -> tuple[np.ndarray, int, float, int]:
-    nodes = build_bidir_mdn_clouds(bwd_params, fwd_params, state, goal_xy, walls, rng)
+    nodes = build_bidir_mdn_clouds(
+        bwd_params, fwd_params, state, goal_xy, walls, rng, filter_collisions=filter_collisions
+    )
     sub, k_used, v0, _ = run_backward_wave(feas_params, nodes, state, goal_xy, walls, cfg=cfg, failed_edges=failed_edges)
     return sub, k_used, v0, int(nodes.shape[0])
 
@@ -397,7 +503,10 @@ def plan_runnalls_mem(
             b = m[2:4]
             if all(float(np.linalg.norm(b - sb)) > 0.16 for sb in seen_boxes):
                 seen_boxes.append(b.copy())
-                extra.append(np.array([goal_xy[0], goal_xy[1], b[0], b[1], 1.0], dtype=np.float32))
+                if max(abs(float(goal_xy[0] - b[0])), abs(float(goal_xy[1] - b[1]))) > (AGENT_RADIUS + BOX_RADIUS):
+                    extra.append(np.array([goal_xy[0], goal_xy[1], b[0], b[1], 1.0], dtype=np.float32))
+            if len(extra) >= 8:
+                break
     nodes = (
         np.vstack([np.stack(extra, axis=0), cloud_bank.means]).astype(np.float32)
         if len(cloud_bank.means) > 0
@@ -419,14 +528,38 @@ def plan_hybrid(
     *,
     cfg: BackLoopConfig = DEFAULT_CONFIG,
     failed_edges: list[tuple[np.ndarray, np.ndarray]] | None = None,
+    filter_collisions: bool = True,
 ) -> tuple[np.ndarray, int, float, int]:
     """Headline zero-grid planner: Runnalls (2007) lived clouds + bidirectional 1-step MDN bridge."""
     gen_nodes = build_bidir_mdn_clouds(
-        bwd_params, fwd_params, state, goal_xy, walls, rng, fwd_rounds=2, bwd_rounds=3, max_nodes=80
+        bwd_params,
+        fwd_params,
+        state,
+        goal_xy,
+        walls,
+        rng,
+        fwd_rounds=2,
+        bwd_rounds=3,
+        max_nodes=80,
+        filter_collisions=filter_collisions,
     )
     if len(cloud_bank.means) > 0:
-        keep = [m for m in cloud_bank.means if float(np.min(np.linalg.norm(gen_nodes[:, :4] - m[None, :4], axis=1))) > 0.13]
-        nodes = np.vstack([gen_nodes, np.stack(keep, axis=0)]).astype(np.float32) if keep else gen_nodes
+        extras: list[np.ndarray] = [
+            m for m in cloud_bank.means if float(np.min(np.linalg.norm(gen_nodes[:, :4] - m[None, :4], axis=1))) > 0.13
+        ]
+        if float(state[4]) > 0.5:
+            seen_boxes = [state[2:4].copy()]
+            for m in cloud_bank.means:
+                b = m[2:4]
+                if all(float(np.linalg.norm(b - sb)) > 0.16 for sb in seen_boxes):
+                    seen_boxes.append(b.copy())
+                    if max(abs(float(goal_xy[0] - b[0])), abs(float(goal_xy[1] - b[1]))) > (AGENT_RADIUS + BOX_RADIUS):
+                        g_seed = np.array([goal_xy[0], goal_xy[1], b[0], b[1], 1.0], dtype=np.float32)
+                        if float(np.min(np.linalg.norm(gen_nodes[:, :4] - g_seed[None, :4], axis=1))) > 0.13:
+                            extras.append(g_seed)
+                if len(seen_boxes) >= 6:
+                    break
+        nodes = np.vstack([gen_nodes, np.stack(extras, axis=0)]).astype(np.float32) if extras else gen_nodes
     else:
         nodes = gen_nodes
     sub, k_used, v0, _ = run_backward_wave(feas_params, nodes, state, goal_xy, walls, cfg=cfg, failed_edges=failed_edges)
@@ -448,13 +581,14 @@ def plan_one_step_bc(params, state: np.ndarray, goal_xy: np.ndarray, walls: np.n
 
 
 @jax.jit
-def _quasimetric_chain_grad_jax(k_arr: jnp.ndarray, params, s0: jnp.ndarray, g: jnp.ndarray, w: jnp.ndarray) -> jnp.ndarray:
+def _quasimetric_chain_grad_jax(k_arr: jnp.ndarray, params, s0: jnp.ndarray, g_xy: jnp.ndarray, w: jnp.ndarray) -> jnp.ndarray:
     def _energy(knots):
-        pts = jnp.concatenate([s0[None, :], knots, g[None, :]], axis=0)
+        pts = jnp.concatenate([s0[None, :], knots], axis=0)
         si, sj = pts[:-1], pts[1:]
         w_rep = jnp.broadcast_to(w[None, :, :], (si.shape[0], MAX_WALLS, WALL_FEAT_DIM))
-        d = jax.nn.softplus(apply_mlp(params, pair_features_jax(si, sj, w_rep))[..., 0])
-        return jnp.sum(d) + 4.0 * jnp.sum((pts[-1, :2] - g[:2]) ** 2)
+        d = quasimetric_dist_jax(params, si, sj, w_rep)
+        # Geodesic energy (squared segment quasimetric) enforces equal knot spacing and prevents collapse onto s0
+        return jnp.sum(d ** 2) + 6.0 * jnp.sum((knots[-1, :2] - g_xy) ** 2)
 
     return jax.grad(_energy)(k_arr)
 
@@ -469,22 +603,32 @@ def plan_quasimetric(
     n_loops: int = 12,
     eta: float = 0.45,
 ) -> tuple[np.ndarray, int]:
-    """Anchor-free continuous KM-damped quasimetric chain baseline."""
+    """Continuous gradient-descent chain planner over the learned 1-step quasimetric potential."""
     s0 = jnp.asarray(state, jnp.float32)
     w = jnp.asarray(walls, jnp.float32)
+    g_xy = jnp.asarray(goal_xy, jnp.float32)
     g = jnp.array([goal_xy[0], goal_xy[1], state[2], state[3], state[4]], jnp.float32)
-    alphas = jnp.linspace(0.0, 1.0, n_knots + 2, dtype=jnp.float32)[1:-1, None]
+    alphas = jnp.linspace(0.0, 1.0, n_knots + 1, dtype=jnp.float32)[1:, None]
     knots = (1.0 - alphas) * s0[None, :] + alphas * g[None, :]
     mask = jnp.array([1.0, 1.0, float(state[4]), float(state[4]), 0.0], dtype=jnp.float32)
     loops_used = n_loops
     for lp in range(1, n_loops + 1):
-        gk = _quasimetric_chain_grad_jax(knots, params, s0, g, w) * mask[None, :]
+        gk = _quasimetric_chain_grad_jax(knots, params, s0, g_xy, w) * mask[None, :]
         nxt = knots + eta * jnp.clip(-0.18 * gk, -0.25, 0.25)
-        nxt = nxt.at[:, :4].set(jnp.clip(nxt[:, :4], -0.88, 0.88))
+        nxt = nxt.at[:, :2].set(jnp.clip(nxt[:, :2], -0.88, 0.88))
+        nxt = nxt.at[:, 2:4].set(jnp.clip(nxt[:, 2:4], -0.80, 0.80) if float(state[4]) > 0.5 else 0.0)
         nxt = nxt.at[:, 4].set(s0[4])
         if float(jnp.sqrt(jnp.mean((nxt - knots) ** 2))) < 5e-3:
             loops_used = lp
             knots = nxt
             break
         knots = nxt
-    return np.asarray(knots[0], dtype=np.float32), loops_used
+    # Pick the furthest knot along the optimized chain within one macro reach (avoids Zeno sub-threshold stalls)
+    knots_np = np.asarray(knots, dtype=np.float32)
+    chosen = knots_np[0]
+    for kn in knots_np:
+        if float(np.linalg.norm(kn[:2] - state[:2])) <= MAX_MACRO_REACH:
+            chosen = kn
+        else:
+            break
+    return chosen.copy(), loops_used

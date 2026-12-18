@@ -39,6 +39,7 @@ from backloop.planner import (
     plan_hybrid,
     plan_one_step_bc,
     plan_quasimetric,
+    plan_rand_prm,
     plan_runnalls_mem,
     run_backward_wave,
 )
@@ -70,6 +71,7 @@ __all__ = [
     "plan_hybrid",
     "plan_one_step_bc",
     "plan_quasimetric",
+    "plan_rand_prm",
     "plan_runnalls_mem",
     "propose_mdn_modes_jax",
     "run_backward_wave",

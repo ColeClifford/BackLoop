@@ -1,7 +1,7 @@
 """Strictly 1-step-only dataset collection and pure-JAX local transition models.
 
 Every learned model in ``backloop`` — the 1-step feasibility classifier ``E_theta``,
-the 8-mode backward & forward Mixture Density Networks ``p_theta`` / ``q_phi``, and
+the 8-mode backward & forward Mixture Density Networks ``q_psi`` / ``q_phi``, and
 all learned baselines (``OneStepBC``, ``QuasimetricLoop``) — is trained on the exact
 same 1-macro-step exploratory dataset with ZERO multi-hop trajectories and ZERO
 shortest-path oracles.
@@ -234,6 +234,8 @@ def train_feasibility_net(ds: OneStepDataset, *, steps: int = 3000, seed: int = 
     feas = jnp.asarray(ds.feasible)
     pos_idx = np.where(ds.feasible > 0.5)[0]
     neg_idx = np.where(ds.feasible <= 0.5)[0]
+    if len(pos_idx) == 0 and len(neg_idx) == 0:
+        raise ValueError("OneStepDataset is empty.")
     params = init_mlp(jax.random.PRNGKey(seed), (PAIR_FEAT_DIM, 224, 224, 1))
     rng = np.random.default_rng(seed)
 
@@ -245,10 +247,13 @@ def train_feasibility_net(ds: OneStepDataset, *, steps: int = 3000, seed: int = 
         return jnp.mean(weight * bce)
 
     def _sample():
-        return np.concatenate([
-            pos_idx[rng.integers(0, len(pos_idx), size=(128,))],
-            neg_idx[rng.integers(0, len(neg_idx), size=(128,))],
-        ])
+        if len(pos_idx) > 0 and len(neg_idx) > 0:
+            return np.concatenate([
+                pos_idx[rng.integers(0, len(pos_idx), size=(128,))],
+                neg_idx[rng.integers(0, len(neg_idx), size=(128,))],
+            ])
+        pool = pos_idx if len(pos_idx) > 0 else neg_idx
+        return pool[rng.integers(0, len(pool), size=(256,))]
 
     return _adam_loop(params, loss_fn, _sample, steps=steps, lr=2.5e-3)
 
@@ -280,8 +285,12 @@ def mdn_unpack(raw: jnp.ndarray) -> tuple[jnp.ndarray, jnp.ndarray, jnp.ndarray]
 def _train_directional_mdn(
     ds: OneStepDataset, *, direction: str, steps: int = 2600, seed: int = 0
 ):
+    if direction not in {"backward", "forward"}:
+        raise ValueError(f"direction must be 'backward' or 'forward', got {direction!r}")
     move_mag = np.linalg.norm(ds.s_post[:, :4] - ds.s_pre[:, :4], axis=1)
     mask = (ds.feasible > 0.5) & (move_mag > 0.08)
+    if not np.any(mask):
+        raise ValueError("No feasible moving transitions found in OneStepDataset.")
     s_src = jnp.asarray(ds.s_post[mask] if direction == "backward" else ds.s_pre[mask], jnp.float32)
     s_dst = jnp.asarray(ds.s_pre[mask] if direction == "backward" else ds.s_post[mask], jnp.float32)
     walls = jnp.asarray(ds.walls[mask], jnp.float32)
@@ -309,6 +318,8 @@ def _train_directional_mdn(
         return jnp.mean(nll - 0.05 * ent)
 
     def _sample():
+        # Oversample rare crate-push transitions when training the forward proposer so
+        # forward rollouts in BlockedDoor discover sideways crate displacements reliably.
         if direction == "forward" and len(push_idx) > 0:
             return np.concatenate([
                 all_idx[rng.integers(0, len(all_idx), size=(192,))],
@@ -320,7 +331,7 @@ def _train_directional_mdn(
 
 
 def train_backward_mdn(ds: OneStepDataset, *, steps: int = 2600, seed: int = 0):
-    """Train 8-mode backward 1-step proposer ``p_theta(s_pre | s_post, walls)``."""
+    """Train 8-mode backward 1-step proposer ``q_psi(s_pre | s_post, walls)``."""
     return _train_directional_mdn(ds, direction="backward", steps=steps, seed=seed)
 
 
@@ -338,9 +349,11 @@ def propose_mdn_modes_jax(params, states: jnp.ndarray, walls: jnp.ndarray) -> tu
     probs = jax.nn.softmax(logits, axis=-1)
     bon = states[:, 4:5]
     mask_dim = jnp.concatenate([jnp.ones_like(bon), jnp.ones_like(bon), bon, bon], axis=-1)[:, None, :]
-    cand4 = jnp.clip(states[:, None, :4] + d_means * mask_dim, -0.88, 0.88)
+    raw4 = states[:, None, :4] + d_means * mask_dim
+    cand_a = jnp.clip(raw4[..., :2], -0.88, 0.88)
+    cand_b = jnp.clip(raw4[..., 2:4], -0.80, 0.80)
     bon_rep = jnp.broadcast_to(bon[:, None, :], (f, MDN_MODES, 1))
-    return jnp.concatenate([cand4, bon_rep], axis=-1), probs, stds
+    return jnp.concatenate([cand_a, cand_b, bon_rep], axis=-1), probs, stds
 
 
 # ---------------------------------------------------------------------------
@@ -366,34 +379,53 @@ def train_one_step_bc(ds: OneStepDataset, *, steps: int = 1600, seed: int = 0):
     return _adam_loop(params, loss_fn, lambda: rng.integers(0, int(s_pre.shape[0]), size=(256,)), steps=steps, lr=3e-3)
 
 
+def quasimetric_dist_jax(params, si: jnp.ndarray, sj: jnp.ndarray, w: jnp.ndarray) -> jnp.ndarray:
+    """Continuous learned 1-step quasimetric ``d_theta(s_i, s_j | walls) >= 0`` with exact ``d(s, s) = 0``."""
+    bon = si[..., 4:5]
+    mask_dim = jnp.concatenate([jnp.ones_like(bon), jnp.ones_like(bon), bon, bon], axis=-1)
+    base_dist = jnp.sqrt(jnp.sum(((sj[..., :4] - si[..., :4]) * mask_dim) ** 2, axis=-1) + 1e-8)
+    raw = apply_mlp(params, pair_features_jax(si, sj, w))[..., 0]
+    return base_dist * (0.5 + jax.nn.softplus(raw))
+
+
 def train_quasimetric(ds: OneStepDataset, *, steps: int = 2400, seed: int = 0):
-    """Anchor-free continuous neural quasimetric ``d_theta(s_i, s_j | walls)`` baseline."""
+    """Continuous learned 1-step quasimetric potential ``d_theta(s_i, s_j | walls)`` baseline.
+
+    Trained strictly on the same 1-step dataset with exact identity ``d(s, s) = 0``,
+    travel-distance targets on feasible 1-step transitions, high penalty on blocked
+    transitions, and same-world triangle-inequality regularization.
+    """
     s_pre = jnp.asarray(ds.s_pre)
     s_tgt = jnp.asarray(ds.s_target)
     walls = jnp.asarray(ds.walls)
     feas = jnp.asarray(ds.feasible)
     pos_idx = np.where(ds.feasible > 0.5)[0]
     neg_idx = np.where(ds.feasible <= 0.5)[0]
+    if len(pos_idx) == 0 and len(neg_idx) == 0:
+        raise ValueError("OneStepDataset is empty.")
     params = init_mlp(jax.random.PRNGKey(seed), (PAIR_FEAT_DIM, 192, 192, 1))
     rng = np.random.default_rng(seed)
 
-    def _dist(p, si, sj, w):
-        return jax.nn.softplus(apply_mlp(p, pair_features_jax(si, sj, w))[..., 0])
-
     def loss_fn(p, idx):
         si, sj, w, y = s_pre[idx], s_tgt[idx], walls[idx], feas[idx]
-        d_ij = _dist(p, si, sj, w)
-        pos_loss = y * ((d_ij - 1.0) ** 2)
-        neg_loss = (1.0 - y) * (jax.nn.relu(4.0 - d_ij) ** 2)
-        id_loss = _dist(p, si, si, w) ** 2
-        sm = jnp.roll(si, 1, axis=0)
-        tri_loss = jax.nn.relu(d_ij - (_dist(p, si, sm, w) + _dist(p, sm, sj, w))) ** 2
-        return jnp.mean(pos_loss + 1.5 * neg_loss + 0.5 * id_loss + 0.25 * tri_loss)
+        d_ij = quasimetric_dist_jax(p, si, sj, w)
+        bon = si[:, 4:5]
+        mask_dim = jnp.concatenate([jnp.ones_like(bon), jnp.ones_like(bon), bon, bon], axis=-1)
+        step_dist = jnp.sqrt(jnp.sum(((sj[:, :4] - si[:, :4]) * mask_dim) ** 2, axis=-1) + 1e-8)
+        pos_loss = y * ((d_ij - step_dist) ** 2)
+        neg_loss = (1.0 - y) * (jax.nn.relu((step_dist + 2.0) - d_ij) ** 2)
+        sm = 0.5 * (si + sj)
+        sm = sm.at[:, 4].set(si[:, 4])
+        tri_loss = jax.nn.relu(d_ij - (quasimetric_dist_jax(p, si, sm, w) + quasimetric_dist_jax(p, sm, sj, w))) ** 2
+        return jnp.mean(pos_loss + 1.5 * neg_loss + 0.25 * tri_loss)
 
     def _sample():
-        return np.concatenate([
-            pos_idx[rng.integers(0, len(pos_idx), size=(128,))],
-            neg_idx[rng.integers(0, len(neg_idx), size=(128,))],
-        ])
+        if len(pos_idx) > 0 and len(neg_idx) > 0:
+            return np.concatenate([
+                pos_idx[rng.integers(0, len(pos_idx), size=(128,))],
+                neg_idx[rng.integers(0, len(neg_idx), size=(128,))],
+            ])
+        pool = pos_idx if len(pos_idx) > 0 else neg_idx
+        return pool[rng.integers(0, len(pool), size=(256,))]
 
     return _adam_loop(params, loss_fn, _sample, steps=steps, lr=2.5e-3)

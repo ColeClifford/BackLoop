@@ -3,7 +3,7 @@
 Runs in ~15 seconds on CPU:
   1. Collects a strictly 1-step local dataset (zero multi-step demonstrations).
   2. Trains the 1-step feasibility critic E_theta and bidirectional 1-step MDNs.
-  3. Solves unseen TwoRooms, UBarrier, and BlockedDoor episodes comparing
+  3. Solves unseen OpenGoal, TwoRooms, UBarrier, and BlockedDoor episodes comparing
      GreedySys1 vs. BackLoop (No-Surp and +Surp) and printing adaptive loop counts k*.
 """
 from __future__ import annotations
