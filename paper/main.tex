@@ -1,0 +1,177 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[final,expansion=true,protrusion=true]{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\setlist[itemize]{leftmargin=1.3em, itemsep=2pt, topsep=3pt}
+\setlist[enumerate]{leftmargin=1.5em, itemsep=2pt, topsep=3pt}
+
+\newcommand{\BackLoop}{\textsc{BackLoop}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Enet}{E_\theta}
+\newcommand{\surp}{\texttt{+Surp}}
+\newcommand{\nosurp}{\texttt{No-Surp}}
+
+\title{\textbf{\BackLoop{}: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching}}
+\author{Cole Clifford \\ \texttt{https://github.com/coleclifford/backloop}}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Long-horizon planning models typically train on multi-step demonstrations or full trajectory rollouts, tying generalization to the length of trajectories seen during training. We introduce \BackLoop{}, a grid-free continuous planning architecture that trains \emph{strictly on single-step local transitions} yet solves multi-hop navigation and object-manipulation puzzles through recurrent backward stitching at inference time. \BackLoop{} combines four minimal components: (i) a local 1-step feasibility critic $\Enet(s_i, s_j \mid \text{env})$ and bidirectional 1-step Mixture Density Networks trained solely on single-macro exploratory snippets; (ii) bounded Gaussian state-cloud memory via Runnalls (2007) KL-bound mixture reduction; (iii) a shared-weight backward Bellman loop seeded exclusively at a truncated local goal cloud with an adaptive early-exit gate $k^*$; and (iv) zero-retraining online surprise edge inhibition (\surp{}) that suppresses hallucinated neural shortcuts immediately upon closed-loop stall detection. Across six continuous benchmarks (\texttt{OpenGoal}, \texttt{TwoRooms}, \texttt{FourRooms}, \texttt{SlalomBaffle}, \texttt{UBarrier}, and 4D crate-pushing \texttt{BlockedDoor}; 288 unseen test episodes per method across two seeds), non-looped and $K{=}1$ baselines achieve $0.8\%\text{--}4.2\%$ obstacle success, whereas \BackLoop{} achieves \textbf{99.2\%} (grid scaffold), \textbf{97.9\%} (fully grid-free bidirectional MDN), and \textbf{97.1\%} (Runnalls cloud memory + MDN hybrid) while scaling test-time loop depth $k^*$ monotonically with task horizon ($1.48 \to 7.04$ passes).
+\end{abstract}
+
+\section{Introduction}
+A central bottleneck in learned planning is horizon generalization: sequence models, behavior cloners, and trajectory diffusers trained on $H$-step demonstrations struggle when test-time problems demand longer detours or novel compositional sequences~\cite{janner2022diffuser}. Yet physical reachability is \emph{locally transitive}: if state $s_{t-1}$ can reach $s_t$ in one local motor macro, and $s_t$ can reach a goal state $s_g$ in $k{-}1$ macros, then $s_{t-1}$ can reach $s_g$ in $k$ macros---regardless of whether the complete $k$-step chain was ever observed during training.
+
+Classical graph planners exploit this transitivity over discrete grids or hand-crafted roadmaps~\cite{kavraki1996prm,lavalle1998rrt,koenig2002dlite}, while Value Iteration Networks~\cite{tamar2016vin} bake fixed-depth planning into 2D image grids. On the neural side, Looped Transformers~\cite{dehghani2019universal,giannou2023looped,geiping2025scaling} demonstrate that repeating a single shared block with adaptive test-time depth enables algorithmic generalization beyond training depth, and neurobiology points to \emph{awake reverse hippocampal replay}~\cite{foster2006reverse}---propagating value backward from reward sites to current position.
+
+\BackLoop{} unifies these ideas into a lightweight, fully continuous System-2 / System-1 planning architecture:
+\begin{itemize}
+  \item \textbf{Zero multi-step training data.} All learned modules train strictly on 1-step exploratory snippets executed by a fast local System-1 controller.
+  \item \textbf{Grid-free continuous state clouds.} Candidate waypoints are formed by compressing lived experience with Runnalls (2007) KL-bound Gaussian mixture reduction~\cite{runnalls2007kl} and/or expanding bidirectional 1-step Mixture Density Networks~\cite{bishop1994mdn} from the goal and current state.
+  \item \textbf{Truncated-goal backward loop with early exit.} Value propagation starts strictly inside a local truncated Gaussian around the goal (zero global Euclidean heuristic tail) and halts at the first iteration $k^*$ where the wave hits $s_{\text{now}}$.
+  \item \textbf{Online surprise inhibition (\surp{}).} Because any learned neural critic has a small false-positive rate (here $\approx 4.5\%$), a backward wave can latch onto a hallucinated ``ghost edge'' through a concave barrier. Suppressing edges around stalled transitions online eliminates this failure mode with zero gradient updates.
+\end{itemize}
+
+\section{Method}
+
+\subsection{Two-Timescale Formulation and Strictly 1-Step Learning}
+We operate in a unified 5D continuous state $s = (a_x, a_y, b_x, b_y, b_{\text{on}}) \in [-1,1]^4 \times \{0,1\}$, where $(a_x,a_y)$ is the agent position, $(b_x,b_y)$ is a movable object position, and $b_{\text{on}}$ indicates whether an object is active. A fast local System-1 motor controller $\pi_1(s, s_{\text{sub}})$ executes up to $M{=}6$ micro-steps toward a local 1-hop subgoal $s_{\text{sub}}$.
+
+To construct the training dataset $\mathcal{D}_1$, we sample random valid states $s_{\text{pre}}$ and random local targets $s_{\text{tgt}}$ in randomized arenas, run $\pi_1$ for \emph{one} macro to reach $s_{\text{post}}$, and label binary reachability $y \in \{0,1\}$ (augmenting failed attempts that still moved meaningfully with hindsight relabeling $(s_{\text{pre}}, s_{\text{post}}, y{=}1)$~\cite{andrychowicz2017her}). Crucially, $\mathcal{D}_1$ contains \emph{no multi-step trajectories and no task goals}.
+
+From $\mathcal{D}_1$ alone, we train three compact MLPs:
+\begin{enumerate}
+  \item \textbf{Local feasibility critic} $\Enet(s_i, s_j \mid W) \in [0,1]$: trained with 50/50 class-balanced binary cross-entropy (plus synthetic far-jump negatives) to predict 1-macro reachability given wall geometry $W$.
+  \item \textbf{Backward 1-step MDN} $q_\psi(s_{\text{pre}} \mid s_{\text{post}}, W)$: an 8-mode Gaussian Mixture Density Network~\cite{bishop1994mdn} predicting plausible 1-hop predecessors of a state.
+  \item \textbf{Forward 1-step MDN} $q_\phi(s_{\text{post}} \mid s_{\text{pre}}, W)$: an 8-mode MDN predicting plausible 1-hop successors.
+\end{enumerate}
+
+\subsection{Grid-Free State-Cloud Construction}
+Given a query $(s_{\text{now}}, g, W)$ at test time, \BackLoop{} constructs a compact set of $N \approx 50\text{--}75$ candidate macro-states $\{s_0, s_1, \dots, s_{N-1}\}$ (with $s_0 = s_{\text{now}}$) via one of four interchangeable mechanisms:
+\begin{itemize}
+  \item \textbf{Runnalls Cloud Memory (\texttt{BackLoop-Runnalls}):} Unsupervised lived exploratory visits are compressed online into at most $K_{\max}{=}72$ diagonal Gaussian clouds using Runnalls' KL upper-bound merge criterion~\cite{runnalls2007kl}:
+  \begin{equation}
+    B(i,j) = \tfrac{1}{2}\Big[(w_i+w_j)\log|\Sigma_{ij}| - w_i\log|\Sigma_i| - w_j\log|\Sigma_j|\Big],
+  \end{equation}
+  repeatedly merging the minimum-KL-cost pair until $|\mathcal{C}| \le K_{\max}$.
+  \item \textbf{Bidirectional 1-Step MDN (\texttt{BackLoop-BiDirMDN}):} Expands 1-step proposals backward from $g$ using $q_\psi$ and forward from $s_{\text{now}}$ using $q_\phi$ with non-maximum suppression, forming a continuous bridge with zero spatial grids and zero prior exploration.
+  \item \textbf{Hybrid (\texttt{BackLoop-Hybrid}):} Unions the Runnalls cloud bank with bidirectional MDN proposals so cached memory speeds up known bottlenecks while generative 1-step proposals bridge unvisited corridors.
+  \item \textbf{Grid Scaffold (\texttt{BackLoop-Grid}):} A uniform lattice reference baseline (augmented with crate-push variations when $b_{\text{on}}{=}1$).
+\end{itemize}
+
+\subsection{Shared Backward Loop, Early Exit, and Online \surp{} Inhibition}
+Let $E_{ij} = \Enet(s_i, s_j \mid W)$ for $i \neq j$ (zeroed beyond local macro reach). When closed-loop execution stalls on a previously attempted edge $(f_{\text{src}}, f_{\text{dst}}) \in \mathcal{F}$, online surprise inhibition (\surp{}) attenuates nearby edges before thresholding:
+\begin{equation}
+  \tilde{E}_{ij} = E_{ij} \prod_{(f_{\text{src}}, f_{\text{dst}}) \in \mathcal{F}}
+  \left(1 - \alpha \exp\!\Big(-\tfrac{\|s_i - f_{\text{src}}\|^2}{2\sigma_s^2}\Big)
+  \exp\!\Big(-\tfrac{\|s_j - f_{\text{dst}}\|^2}{2\sigma_d^2}\Big)\right),
+\end{equation}
+with $\alpha{=}0.95$, $\sigma_s{=}0.18$, $\sigma_d{=}0.22$. Edges below $\tau_E{=}0.55$ are pruned.
+
+We initialize $V^{(0)}$ \emph{strictly locally} around the goal: $V^{(0)}_i = \exp(-\|s_i^{xy} - g\|^2 / 2\sigma_g^2)$ if $\|s_i^{xy} - g\| \le 2.5\sigma_g$, else $0$. Crucially, truncating $V^{(0)}$ to exact zero outside the local goal cloud removes any global Euclidean gradient that would trap the planner behind concave barriers. Algorithm~\ref{alg:backloop} then applies the same 1-step backward Bellman update recursively until the value wave reaches $s_0 = s_{\text{now}}$.
+
+\begin{algorithm}[t]
+\caption{\BackLoop{} Early-Exit Backward Stitching}
+\label{alg:backloop}
+\KwIn{Candidate nodes $\{s_i\}_{i=0}^{N-1}$ ($s_0{=}s_{\text{now}}$), critic $\Enet$, goal $g$, failed edges $\mathcal{F}$, budget $K_{\max}$, threshold $\theta_{\text{halt}}$}
+Compute local edge matrix $E_{ij} \leftarrow \Enet(s_i, s_j \mid W)$ and apply \surp{} inhibition over $\mathcal{F}$\;
+Initialize truncated goal cloud $V^{(0)}_i \leftarrow \mathbb{I}[\|s_i^{xy}-g\| \le 2.5\sigma_g]\exp(-\|s_i^{xy}-g\|^2/2\sigma_g^2)$\;
+\For{$k = 1, \dots, K_{\max}$}{
+  $V^{\text{prev}} \leftarrow V^{(k-1)}$\;
+  $V^{(k)}_i \leftarrow \max\big(V^{(k-1)}_i,\; \max_j \gamma\,\tilde{E}_{ij}\,V^{(k-1)}_j\big)$ for all $i$\;
+  \If{$V^{(k)}_0 > \theta_{\text{halt}}$}{
+    $k^* \leftarrow k$; \textbf{break} \tcp*{Adaptive early exit}
+  }
+}
+Select 1-hop subgoal $j^* \leftarrow \arg\max_j \tilde{E}_{0j} V^{\text{prev}}_j$ and execute $\pi_1(s_{\text{now}}, s_{j^*})$\;
+\If{execution stalls ($\|s_{\text{post}} - s_{j^*}\| > 0.22$ or $\|s_{\text{post}} - s_{\text{now}}\| < 0.04$)}{
+  Append $(s_{\text{now}}, s_{j^*})$ to $\mathcal{F}$ \tcp*{Online +Surp edge suppression}
+}
+\end{algorithm}
+
+\section{Experiments}
+
+\subsection{Benchmarks and Baselines}
+We evaluate across six continuous environments (all in $[-1,1]^2$ with up to 6 solid AABB walls): \texttt{OpenGoal} (1--2 hops), \texttt{TwoRooms} (2--3 hops), \texttt{FourRooms} (4-quadrant cross-maze with 4 randomized doorways, 3--5 hops), \texttt{SlalomBaffle} (staggered double-baffle S/Z-curve corridor, 4--6 hops), \texttt{UBarrier} (concave bug-trap pocket, 4--5 hops), and \texttt{BlockedDoor} (4D manipulation + navigation where a solid square crate wider than the doorway jams if pushed East, requiring a sideways push before crossing, 4--6 hops).
+
+Every learned model trains on the exact same 1-step dataset (`27,041` samples; held-out 1-step accuracy $94.4\%$, TP $94.3\%$, FP $4.5\%$). We compare against \texttt{GreedySys1} (direct System-1 pursuit), \texttt{OneStepBC} (unlooped goal-conditioned 1-step behavior cloning), \texttt{QuasimetricLoop} (learned quasimetric potential~\cite{wang2023quasimetric} from 1-step data), and \texttt{BackLoop-K1} (ablation fixing $K_{\max}{=}1$). All numbers report mean across 2 independent training/evaluation seeds $\times$ 24 unseen randomized worlds per task (48 episodes/task, 288 episodes/method).
+
+\subsection{Main Results}
+Table~\ref{tab:main} summarizes closed-loop success across all six tasks, and Table~\ref{tab:kstar} reports the mean early-exit depth $k^*$ on the first planning step.
+
+\begin{table}[t]
+\centering
+\caption{Closed-loop success rate (\%) across 6 continuous planning benchmarks (2 seeds $\times$ 24 unseen worlds/task). All learned methods train strictly on 1-step snippets. \textbf{Obs-5 Avg} averages over the five obstacle tasks (mean $\pm$ std across seeds).}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Open} & \textbf{TwoRm} & \textbf{FourRm} & \textbf{Slalom} & \textbf{UBarr} & \textbf{BlkDoor} & \textbf{Obs-5 Avg} \\
+\midrule
+\texttt{GreedySys1} & 100.0 & 0.0 & 4.2 & 0.0 & 0.0 & 0.0 & $0.8 \pm 0.0$ \\
+\texttt{OneStepBC} & 100.0 & 0.0 & 4.2 & 0.0 & 0.0 & 2.1 & $1.2 \pm 0.4$ \\
+\texttt{QuasimetricLoop} & 8.3 & 4.2 & 4.2 & 0.0 & 0.0 & 0.0 & $1.7 \pm 0.8$ \\
+\texttt{BackLoop-K1} ($K{=}1$ abl.) & 100.0 & 12.5 & 4.2 & 0.0 & 0.0 & 4.2 & $4.2 \pm 0.8$ \\
+\midrule
+\texttt{BackLoop-Runnalls} (\nosurp{}) & 100.0 & 60.4 & 66.7 & 6.2 & 10.4 & 45.8 & $37.9 \pm 2.1$ \\
+\texttt{BackLoop-Runnalls} (\surp{}) & 100.0 & 77.1 & 79.2 & 8.3 & 81.2 & 58.3 & $60.8 \pm 1.7$ \\
+\texttt{BackLoop-Hybrid} (\nosurp{}) & 100.0 & 87.5 & 97.9 & 64.6 & 8.3 & 95.8 & $70.8 \pm 6.7$ \\
+\texttt{BackLoop-BiDirMDN} (\nosurp{}) & 100.0 & 95.8 & 97.9 & 75.0 & 20.8 & 91.7 & $76.2 \pm 2.1$ \\
+\texttt{BackLoop-Grid} (\nosurp{}) & 100.0 & 93.8 & 93.8 & 97.9 & 87.5 & 100.0 & $94.6 \pm 2.9$ \\
+\midrule
+\textbf{\texttt{BackLoop-Hybrid} (\surp{})} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 93.8 & 93.8 & \textbf{97.9} & $\mathbf{97.1 \pm 2.1}$ \\
+\textbf{\texttt{BackLoop-BiDirMDN} (\surp{})} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 95.8 & \textbf{100.0} & 93.8 & $\mathbf{97.9 \pm 0.4}$ \\
+\textbf{\texttt{BackLoop-Grid} (\surp{})} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{97.9} & \textbf{100.0} & \textbf{97.9} & $\mathbf{99.2 \pm 0.0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Adaptive early-exit depth $k^*$ (first macro plan) and average node count $N$ on the 5 obstacle tasks.}
+\label{tab:kstar}
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Method (\surp{})} & \textbf{Open} & \textbf{TwoRm} & \textbf{UBarr} & \textbf{FourRm} & \textbf{BlkDoor} & \textbf{Slalom} & \textbf{Nodes $N$} \\
+\midrule
+\texttt{BackLoop-Grid} & 1.79 & 3.98 & 3.90 & 3.77 & 4.33 & 7.73 & 60.2 \\
+\texttt{BackLoop-BiDirMDN} & 1.48 & 2.65 & 3.00 & 3.27 & 10.10 & 8.06 & 53.3 \\
+\texttt{BackLoop-Hybrid} & 1.48 & 2.58 & 2.58 & 3.23 & 4.79 & 7.04 & 72.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{1. Recursive backward stitching unlocks multi-hop composition.} Every non-looped or single-hop baseline fails almost completely on obstacle tasks ($0.8\%\text{--}4.2\%$). Looping the exact same 1-step critic backward from the truncated goal cloud jumps from $4.2\%$ (\texttt{BackLoop-K1}) to $97.1\%\text{--}99.2\%$.
+
+\textbf{2. Why \surp{} is essential in neural continuous planning.} On \texttt{UBarrier}, the 4.5\% false-positive rate of $\Enet$ lets a \nosurp{} backward wave hallucinate a 1-hop ghost edge straight across the thin concave back wall ($20.8\%$ for \texttt{BiDirMDN}, $8.3\%$ for \texttt{Hybrid}). Online \surp{} suppresses the stalled shortcut in one closed-loop step, jumping \texttt{UBarrier} to \textbf{100.0\%} (\texttt{BiDirMDN}) and \textbf{93.8\%} (\texttt{Hybrid}) and lifting overall obstacle success by $+21.7$ to $+26.3$ percentage points.
+
+\textbf{3. Complementary roles of Runnalls memory and bidirectional MDNs.} Pure lived memory (\texttt{BackLoop-Runnalls +Surp}) reaches $77.1\%\text{--}81.2\%$ on \texttt{TwoRooms}, \texttt{FourRooms}, and \texttt{UBarrier}, but drops to $8.3\%$ on \texttt{SlalomBaffle} where random exploration rarely threads both opposing baffles. Adding bidirectional 1-step MDN gap bridging (\texttt{BackLoop-Hybrid +Surp}) raises \texttt{SlalomBaffle} to \textbf{93.8\%} while halving the early-exit loop depth on 4D crate manipulation (\texttt{BlockedDoor}: $k^*{=}4.79$ vs.\ $10.10$ for pure \texttt{BiDirMDN}).
+
+\section{Related Work}
+\BackLoop{} sits at the intersection of five lines of research: (1) \textbf{Replay-graph planners} such as SPTM~\cite{savinov2018sptm} and SoRB~\cite{eysenbach2019sorb}, which search over raw replay buffers using Dijkstra's algorithm, whereas \BackLoop{} compresses experience into bounded Runnalls Gaussian clouds~\cite{runnalls2007kl}, fills unvisited gaps via bidirectional 1-step MDNs, and adapts loop depth via early-exit backward propagation; (2) \textbf{Differentiable planning} such as Value Iteration Networks~\cite{tamar2016vin}, which require fixed 2D image grids and fixed depth; (3) \textbf{Recurrent-depth / Looped Transformers}~\cite{dehghani2019universal,giannou2023looped,geiping2025scaling}, whose shared-block + adaptive-halting structure motivates our Prelude $\to$ Shared Loop $\to$ Coda decomposition; (4) \textbf{Incremental replanning} such as D* Lite~\cite{koenig2002dlite}, whose continuous neural analog is our zero-retraining \surp{} edge-inhibition kernel; and (5) \textbf{Awake reverse replay} in hippocampal place cells~\cite{foster2006reverse}.
+
+\section{Limitations and Conclusion}
+In the current benchmark suite, $\Enet$ and the 1-step MDNs condition on compact explicit wall descriptors; extending \BackLoop{} to partial observability (egocentric vision or online SLAM maps where wall beliefs are updated incrementally alongside \surp{}) is a natural next step. Even in this clean continuous setting, however, the results demonstrate a clear principle: a single 1-step local transition model---never trained on multi-step trajectories---can solve 4-to-6-hop spatial detours and 4D relational manipulation puzzles at $97.1\%\text{--}99.2\%$ accuracy when paired with truncated-goal backward stitching, adaptive early exit, and online surprise inhibition.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
