@@ -5,6 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
 [![JAX](https://img.shields.io/badge/backend-JAX%20%2B%20NumPy-orange.svg)](pyproject.toml)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
+[![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-009E73.svg)](https://coleclifford.github.io/BackLoop/)
 
 ---
 
@@ -60,6 +62,8 @@ Three key takeaways from the verified runs:
 ## Quickstart (~15 seconds on CPU)
 
 ```bash
+git clone https://github.com/ColeClifford/BackLoop.git
+cd BackLoop
 pip install -e ".[dev]"
 JAX_PLATFORMS=cpu python examples/quickstart.py
 ```
@@ -152,6 +156,7 @@ python -m http.server 8000 --directory website
   title   = {BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching},
   author  = {Clifford, Cole},
   year    = {2026},
+  url     = {https://github.com/ColeClifford/BackLoop},
   note    = {Preprint and open-source implementation}
 }
 ```

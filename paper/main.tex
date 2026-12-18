@@ -24,7 +24,7 @@
 \newcommand{\nosurp}{\texttt{No-Surp}}
 
 \title{\textbf{\BackLoop{}: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching}}
-\author{Cole Clifford \\ \texttt{https://github.com/coleclifford/backloop}}
+\author{Cole Clifford \\ \url{https://github.com/ColeClifford/BackLoop}}
 \date{2026}
 
 \begin{document}
@@ -56,7 +56,7 @@ To construct the training dataset $\mathcal{D}_1$, we sample random valid states
 
 From $\mathcal{D}_1$ alone, we train three compact MLPs:
 \begin{enumerate}
-  \item \textbf{Local feasibility critic} $\Enet(s_i, s_j \mid W) \in [0,1]$: trained with 50/50 class-balanced binary cross-entropy (plus synthetic far-jump negatives) to predict 1-macro reachability given wall geometry $W$.
+  \item \textbf{Local feasibility critic} $\Enet(s_i, s_j \mid W) \in [0,1]$: trained with 50/50 class-balanced binary cross-entropy ($1.5\times$ negative weighting to penalize false positives) to predict 1-macro reachability given wall geometry $W$.
   \item \textbf{Backward 1-step MDN} $q_\psi(s_{\text{pre}} \mid s_{\text{post}}, W)$: an 8-mode Gaussian Mixture Density Network~\cite{bishop1994mdn} predicting plausible 1-hop predecessors of a state.
   \item \textbf{Forward 1-step MDN} $q_\phi(s_{\text{post}} \mid s_{\text{pre}}, W)$: an 8-mode MDN predicting plausible 1-hop successors.
 \end{enumerate}
@@ -81,16 +81,16 @@ Let $E_{ij} = \Enet(s_i, s_j \mid W)$ for $i \neq j$ (zeroed beyond local macro 
   \left(1 - \alpha \exp\!\Big(-\tfrac{\|s_i - f_{\text{src}}\|^2}{2\sigma_s^2}\Big)
   \exp\!\Big(-\tfrac{\|s_j - f_{\text{dst}}\|^2}{2\sigma_d^2}\Big)\right),
 \end{equation}
-with $\alpha{=}0.95$, $\sigma_s{=}0.18$, $\sigma_d{=}0.22$. Edges below $\tau_E{=}0.55$ are pruned.
+with $\alpha{=}0.95$, $\sigma_s{=}0.18$, $\sigma_d{=}0.22$. Edges below $\tau_E{=}0.62$ are pruned.
 
-We initialize $V^{(0)}$ \emph{strictly locally} around the goal: $V^{(0)}_i = \exp(-\|s_i^{xy} - g\|^2 / 2\sigma_g^2)$ if $\|s_i^{xy} - g\| \le 2.5\sigma_g$, else $0$. Crucially, truncating $V^{(0)}$ to exact zero outside the local goal cloud removes any global Euclidean gradient that would trap the planner behind concave barriers. Algorithm~\ref{alg:backloop} then applies the same 1-step backward Bellman update recursively until the value wave reaches $s_0 = s_{\text{now}}$.
+We initialize $V^{(0)}$ \emph{strictly locally} around the goal: $V^{(0)}_i = \exp(-\|s_i^{xy} - g\|^2 / 2\sigma_g^2)$ if $\|s_i^{xy} - g\| \le 2.2\sigma_g$, else $0$ ($\sigma_g{=}0.14$). Crucially, truncating $V^{(0)}$ to exact zero outside the local goal cloud removes any global Euclidean gradient that would trap the planner behind concave barriers. Algorithm~\ref{alg:backloop} then applies the same 1-step backward Bellman update recursively until the value wave reaches $s_0 = s_{\text{now}}$.
 
 \begin{algorithm}[t]
 \caption{\BackLoop{} Early-Exit Backward Stitching}
 \label{alg:backloop}
 \KwIn{Candidate nodes $\{s_i\}_{i=0}^{N-1}$ ($s_0{=}s_{\text{now}}$), critic $\Enet$, goal $g$, failed edges $\mathcal{F}$, budget $K_{\max}$, threshold $\theta_{\text{halt}}$}
 Compute local edge matrix $E_{ij} \leftarrow \Enet(s_i, s_j \mid W)$ and apply \surp{} inhibition over $\mathcal{F}$\;
-Initialize truncated goal cloud $V^{(0)}_i \leftarrow \mathbb{I}[\|s_i^{xy}-g\| \le 2.5\sigma_g]\exp(-\|s_i^{xy}-g\|^2/2\sigma_g^2)$\;
+Initialize truncated goal cloud $V^{(0)}_i \leftarrow \mathbb{I}[\|s_i^{xy}-g\| \le 2.2\sigma_g]\exp(-\|s_i^{xy}-g\|^2/2\sigma_g^2)$\;
 \For{$k = 1, \dots, K_{\max}$}{
   $V^{\text{prev}} \leftarrow V^{(k-1)}$\;
   $V^{(k)}_i \leftarrow \max\big(V^{(k-1)}_i,\; \max_j \gamma\,\tilde{E}_{ij}\,V^{(k-1)}_j\big)$ for all $i$\;
@@ -109,7 +109,7 @@ Select 1-hop subgoal $j^* \leftarrow \arg\max_j \tilde{E}_{0j} V^{\text{prev}}_j
 \subsection{Benchmarks and Baselines}
 We evaluate across six continuous environments (all in $[-1,1]^2$ with up to 6 solid AABB walls): \texttt{OpenGoal} (1--2 hops), \texttt{TwoRooms} (2--3 hops), \texttt{FourRooms} (4-quadrant cross-maze with 4 randomized doorways, 3--5 hops), \texttt{SlalomBaffle} (staggered double-baffle S/Z-curve corridor, 4--6 hops), \texttt{UBarrier} (concave bug-trap pocket, 4--5 hops), and \texttt{BlockedDoor} (4D manipulation + navigation where a solid square crate wider than the doorway jams if pushed East, requiring a sideways push before crossing, 4--6 hops).
 
-Every learned model trains on the exact same 1-step dataset (`27,041` samples; held-out 1-step accuracy $94.4\%$, TP $94.3\%$, FP $4.5\%$). We compare against \texttt{GreedySys1} (direct System-1 pursuit), \texttt{OneStepBC} (unlooped goal-conditioned 1-step behavior cloning), \texttt{QuasimetricLoop} (learned quasimetric potential~\cite{wang2023quasimetric} from 1-step data), and \texttt{BackLoop-K1} (ablation fixing $K_{\max}{=}1$). All numbers report mean across 2 independent training/evaluation seeds $\times$ 24 unseen randomized worlds per task (48 episodes/task, 288 episodes/method).
+Every learned model trains on the exact same 1-step dataset ($27{,}041$ samples; held-out 1-step accuracy $94.4\%$, TP $94.3\%$, FP $4.5\%$). We compare against \texttt{GreedySys1} (direct System-1 pursuit), \texttt{OneStepBC} (unlooped goal-conditioned 1-step behavior cloning), \texttt{QuasimetricLoop} (learned quasimetric potential~\cite{wang2023quasimetric} from 1-step data), and \texttt{BackLoop-K1} (ablation fixing $K_{\max}{=}1$). All numbers report mean across 2 independent training/evaluation seeds $\times$ 24 unseen randomized worlds per task (48 episodes/task, 288 episodes/method).
 
 \subsection{Main Results}
 Table~\ref{tab:main} summarizes closed-loop success across all six tasks, and Table~\ref{tab:kstar} reports the mean early-exit depth $k^*$ on the first planning step.

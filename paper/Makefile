@@ -1,5 +1,5 @@
-PDFLATEX := /Library/TeX/texbin/pdflatex
-BIBTEX   := /Library/TeX/texbin/bibtex
+PDFLATEX := $(shell command -v pdflatex || echo /Library/TeX/texbin/pdflatex)
+BIBTEX   := $(shell command -v bibtex || echo /Library/TeX/texbin/bibtex)
 
 TARGET   := main
 
