@@ -44,11 +44,11 @@
         <h1 class="paper-title">BackLoop: Solving Multi-Step Puzzles by Learning Only One Step at a Time</h1>
 
         <p class="paper-subtitle">
-          Most AI planners have to be trained on full solutions to long puzzles—so when a new maze
-          needs a longer detour, they get stuck. <strong>BackLoop</strong> never sees a single
-          multi-step solution during training. It only learns what one short move can reach, then
-          solves complex mazes and crate-pushing puzzles at test time by working backward from the
-          finish line—and crossing out imagined shortcuts the first time it bumps into a wall.
+          Most AI planners train on full solutions to long puzzles, so they struggle when a new
+          maze demands a longer detour. <strong>BackLoop</strong> never sees a single multi-step
+          solution during training. It only learns what one short move can reach, then solves
+          multi-room mazes and crate-pushing puzzles by working backward from the finish line and
+          crossing out imagined shortcuts the first time it bumps into a wall.
         </p>
 
         <div class="paper-byline">
@@ -65,8 +65,126 @@
       </div>
     </section>
 
+    <!-- ==================== EDITORIAL HERO GRAPHIC ==================== -->
+    <section class="hero-figure-wrap" aria-label="Visual overview of BackLoop">
+      <div class="wide-col">
+        <figure class="hero-figure" style="margin:0;">
+          <svg class="hero-svg" viewBox="0 0 940 226" role="img" aria-label="Three-panel visual overview: 1-step local training, backward value ripple around a U-trap, and online self-correction of a ghost shortcut">
+            <defs>
+              <marker id="h-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0066A6" />
+              </marker>
+              <marker id="h-arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#737373" />
+              </marker>
+              <marker id="h-arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#C94A1A" />
+              </marker>
+            </defs>
+
+            <!-- ===== PANEL 1: Learn only 1 short move ===== -->
+            <g transform="translate(8, 6)">
+              <text x="0" y="14" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0066A6">01</text>
+              <text x="20" y="14" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#1A1A1A">Train only on 1 short move</text>
+
+              <rect x="0" y="26" width="276" height="164" rx="3" fill="#FCFBFA" stroke="#E5E3DC" stroke-width="1.1" />
+              <!-- Subtle reach radius circle -->
+              <circle cx="138" cy="108" r="56" fill="#0066A6" fill-opacity="0.05" stroke="#0066A6" stroke-opacity="0.35" stroke-width="1.1" stroke-dasharray="4 3" />
+              <!-- Small barrier segment to show 1-step blocked vs feasible -->
+              <rect x="172" y="70" width="12" height="74" rx="1.5" fill="#2B2D31" />
+              <!-- Feasible 1-step arrows -->
+              <line x1="138" y1="108" x2="95" y2="75" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
+              <line x1="138" y1="108" x2="90" y2="122" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
+              <line x1="138" y1="108" x2="144" y2="58" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
+              <line x1="138" y1="108" x2="132" y2="156" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
+              <!-- Blocked 1-step attempt hitting wall -->
+              <line x1="138" y1="108" x2="167" y2="108" stroke="#C94A1A" stroke-width="1.7" stroke-dasharray="3 2.5" marker-end="url(#h-arr-red)" />
+              <circle cx="178" cy="108" r="7" fill="#FFFFFF" stroke="#C94A1A" stroke-width="1.2" />
+              <line x1="175" y1="105" x2="181" y2="111" stroke="#C94A1A" stroke-width="1.5" stroke-linecap="round" />
+              <line x1="181" y1="105" x2="175" y2="111" stroke="#C94A1A" stroke-width="1.5" stroke-linecap="round" />
+              <!-- Agent dot -->
+              <circle cx="138" cy="108" r="7" fill="#0066A6" stroke="#FFFFFF" stroke-width="1.8" />
+
+              <text x="138" y="208" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#737373">Zero full mazes or multi-step demos</text>
+            </g>
+
+            <!-- Connector arrow 1 -> 2 -->
+            <line x1="294" y1="114" x2="318" y2="114" stroke="#737373" stroke-width="1.4" marker-end="url(#h-arr-slate)" />
+
+            <!-- ===== PANEL 2: Ripple backward from the finish ===== -->
+            <g transform="translate(330, 6)">
+              <text x="0" y="14" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0F8A6B">02</text>
+              <text x="20" y="14" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#1A1A1A">Ripple backward from finish</text>
+
+              <rect x="0" y="26" width="276" height="164" rx="3" fill="#FCFBFA" stroke="#E5E3DC" stroke-width="1.1" />
+              <!-- Goal cloud glow -->
+              <circle cx="222" cy="108" r="24" fill="#D98A00" fill-opacity="0.14" stroke="#D98A00" stroke-width="1" stroke-dasharray="3 2.5" />
+              <!-- U-barrier -->
+              <rect x="160" y="64" width="12" height="88" rx="1.5" fill="#2B2D31" />
+              <rect x="92" y="64" width="80" height="12" rx="1.5" fill="#2B2D31" />
+              <rect x="92" y="140" width="80" height="12" rx="1.5" fill="#2B2D31" />
+              <!-- Pulsing backward wavefront nodes wrapping around top wing -->
+              <circle class="hero-wave-1" cx="212" cy="70" r="14" fill="#0F8A6B" />
+              <circle class="hero-wave-2" cx="164" cy="46" r="13" fill="#0F8A6B" />
+              <circle class="hero-wave-2" cx="110" cy="46" r="12" fill="#0F8A6B" />
+              <circle class="hero-wave-3" cx="62" cy="70" r="11" fill="#0F8A6B" />
+              <circle class="hero-wave-4" cx="84" cy="108" r="10" fill="#0F8A6B" />
+              <circle cx="212" cy="70" r="4.2" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
+              <circle cx="164" cy="46" r="4.2" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
+              <circle cx="110" cy="46" r="4.0" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
+              <circle cx="62" cy="70" r="3.8" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
+              <circle cx="84" cy="108" r="3.6" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
+              <!-- Faint unreached nodes bottom -->
+              <circle cx="212" cy="146" r="3.5" fill="#0F8A6B" fill-opacity="0.5" />
+              <circle cx="152" cy="170" r="3.2" fill="#0F8A6B" fill-opacity="0.35" />
+              <circle cx="88" cy="170" r="3.0" fill="#D5D2C8" />
+              <!-- Agent & Finish -->
+              <circle cx="132" cy="108" r="7" fill="#0066A6" stroke="#FFFFFF" stroke-width="1.8" />
+              <polygon points="222,99 224.6,104.5 230.6,105.2 226.2,109.3 227.3,115.2 222,112.3 216.7,115.2 217.8,109.3 213.4,105.2 219.4,104.5" fill="#D98A00" stroke="#6E4400" stroke-width="0.9" />
+
+              <text x="138" y="208" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#737373">Stops early the moment the wave connects</text>
+            </g>
+
+            <!-- Connector arrow 2 -> 3 -->
+            <line x1="616" y1="114" x2="640" y2="114" stroke="#737373" stroke-width="1.4" marker-end="url(#h-arr-slate)" />
+
+            <!-- ===== PANEL 3: Cross out ghost shortcuts & detour ===== -->
+            <g transform="translate(652, 6)">
+              <text x="0" y="14" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#C94A1A">03</text>
+              <text x="20" y="14" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#1A1A1A">Self-correct &amp; route around</text>
+
+              <rect x="0" y="26" width="276" height="164" rx="3" fill="#FCFBFA" stroke="#E5E3DC" stroke-width="1.1" />
+              <circle cx="222" cy="108" r="24" fill="#D98A00" fill-opacity="0.14" stroke="#D98A00" stroke-width="1" stroke-dasharray="3 2.5" />
+              <!-- U-barrier -->
+              <rect x="160" y="64" width="12" height="88" rx="1.5" fill="#2B2D31" />
+              <rect x="92" y="64" width="80" height="12" rx="1.5" fill="#2B2D31" />
+              <rect x="92" y="140" width="80" height="12" rx="1.5" fill="#2B2D31" />
+              <!-- Solved teal path around the top wing -->
+              <path d="M 132 108 L 80 108 Q 52 108 56 76 Q 62 44 114 44 L 184 44 Q 222 44 222 86 L 222 100" fill="none" stroke="#0F8A6B" stroke-width="2.4" stroke-linecap="round" />
+              <!-- Crossed-out ghost shortcut through the back wall -->
+              <line x1="142" y1="108" x2="206" y2="108" stroke="#C94A1A" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#h-arr-red)" opacity="0.7" />
+              <circle cx="166" cy="108" r="9.5" fill="#FFFFFF" stroke="#C94A1A" stroke-width="1.5" />
+              <line x1="162" y1="104" x2="170" y2="112" stroke="#C94A1A" stroke-width="2" stroke-linecap="round" />
+              <line x1="170" y1="104" x2="162" y2="112" stroke="#C94A1A" stroke-width="2" stroke-linecap="round" />
+              <!-- Agent & Finish -->
+              <circle cx="132" cy="108" r="7" fill="#0066A6" stroke="#FFFFFF" stroke-width="1.8" />
+              <polygon points="222,99 224.6,104.5 230.6,105.2 226.2,109.3 227.3,115.2 222,112.3 216.7,115.2 217.8,109.3 213.4,105.2 219.4,104.5" fill="#D98A00" stroke="#6E4400" stroke-width="0.9" />
+
+              <text x="138" y="208" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#737373">One bump crosses out hallucinated shortcuts</text>
+            </g>
+          </svg>
+          <figcaption class="hero-caption">
+            <strong>BackLoop in one glance:</strong> Learn only which nearby spots are reachable in a
+            single short move (left), ripple a value wave backward from the finish star until it
+            connects to the agent (center), and cross out any hallucinated wall shortcut after a
+            single bump so the wave routes around the barrier (right).
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
     <!-- ==================== THE INTUITION ==================== -->
-    <section class="essay-section" id="idea" style="padding-top: 1.4rem;">
+    <section class="essay-section" id="idea" style="padding-top: 2.2rem;">
       <div class="prose-col">
         <div class="section-kicker">The Intuition</div>
         <h2 class="section-heading">Why Learn One Step Instead of Whole Paths?</h2>
@@ -74,7 +192,7 @@
         <p>
           If a task only needs a straight-line move across an open room, a simple direct policy is
           all you need. The trouble starts when getting to the goal requires first moving
-          <em>away</em> from it—backing out of a dead-end pocket, weaving through opposing walls,
+          <em>away</em> from it: backing out of a dead-end pocket, weaving through opposing walls,
           or nudging an oversized crate sideways before walking through a doorway.
         </p>
         <p>
@@ -91,8 +209,8 @@
               During training, the agent only practices single short moves in random rooms and
               learns a tiny local critic: <em>"can I get from spot A to spot B in one move?"</em>
               At test time, BackLoop lights up the goal and ripples that signal backward one hop at
-              a time—turning ~4% single-step success into <strong id="prose-headline-free">97%+</strong>
-              multi-hop success without a single spatial grid.
+              a time, turning ~4% single-step success into <strong id="prose-headline-free">95.5%</strong>
+              multi-hop success without a spatial grid.
             </div>
           </li>
           <li>
@@ -100,7 +218,7 @@
               <strong>Cross out AI hallucinations after a single bump.</strong>
               Even a ~94%-accurate neural critic occasionally imagines a "ghost shortcut" straight
               through a thin wall. When the agent tries that move and stalls, BackLoop immediately
-              crosses out that local shortcut on the fly—no retraining or gradient updates—and
+              crosses out that local shortcut on the fly (zero retraining or gradient updates) and
               replans a real detour around the wall.
             </div>
           </li>
@@ -108,16 +226,16 @@
             <div>
               <strong>Think only as long as the puzzle demands.</strong>
               The same shared 1-step block repeats until the backward signal touches where the
-              agent stands, then stops immediately. An open room exits in ~1.5 passes; a zigzag
-              corridor automatically loops 7–8 passes deep using the exact same weights.
+              agent stands, then stops immediately. An open room exits in ~1.6 passes; a zigzag
+              corridor automatically loops 7–9 passes deep using the exact same weights.
             </div>
           </li>
         </ol>
 
         <p class="paper-note">
           This page focuses on the core intuition. For the formal backward Bellman operator,
-          truncated goal seeding, exact Runnalls (2007) KL-bound state-cloud compression, and
-          ablations, see <a href="./backloop_paper.pdf" target="_blank" rel="noopener">Section 2 and Section 4 of the paper</a>.
+          local goal seeding, exact Runnalls (2007) KL-bound state-cloud compression, and full
+          5-seed ablations, see <a href="./backloop_paper.pdf" target="_blank" rel="noopener">Section 2 and Section 3 of the paper</a>.
         </p>
       </div>
     </section>
@@ -137,7 +255,7 @@
           <span class="guide-label">What you&rsquo;re seeing</span>
           The agent (<span class="swatch" style="background: var(--blue);"></span><strong>blue dot</strong>)
           wants to reach the finish (<span class="swatch" style="background: var(--amber);"></span><strong>amber star</strong>).
-          Small dots are continuous candidate waypoints—not a rigid grid. As the loop runs,
+          Small dots are continuous candidate waypoints (no rigid grid). As the loop runs,
           waypoints light up from the goal backward (<span class="swatch" style="background: var(--teal);"></span><strong>teal wave</strong>)
           until the ripple reaches the agent. A dashed
           <span class="swatch" style="background: var(--vermilion);"></span><strong>red arrow</strong>
@@ -154,9 +272,9 @@
               <button class="seg-btn puzzle-btn active" data-puzzle="utrap">U-Trap</button>
               <button class="seg-btn puzzle-btn" data-puzzle="door">Blocked Door</button>
             </div>
-            <div class="ctrl-group" role="group" aria-label="Self-correction toggle" id="surp-toggle-group">
+            <div class="ctrl-group" role="group" aria-label="Self-correction toggle" id="surp-toggle-group" title="Available on the U-Trap puzzle">
               <span class="ctrl-label">Self-Correction</span>
-              <button class="seg-btn active-blue" id="btn-surp-on">On (+Surp)</button>
+              <button class="seg-btn active-blue" id="btn-surp-on">On</button>
               <button class="seg-btn" id="btn-surp-off">Off</button>
             </div>
           </div>
@@ -259,9 +377,9 @@
 
           <div class="figure-caption">
             <strong>Takeaway:</strong> Single-step policies and continuous gradient-descent chains
-            stall on obstacle detours. Repeating the exact same 1-step critic backward—and adding
-            one-bump self-correction (<code>+Surp</code>)—lifts grid-free success past 95% while
-            requiring zero multi-step training trajectories.
+            stall on obstacle detours. Repeating the exact same 1-step critic backward and adding
+            one-bump self-correction lifts grid-free success past 95% with zero multi-step training
+            trajectories.
           </div>
         </div>
 
@@ -367,14 +485,14 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
               vals: { 3: 1.0 }, path: [], agent: [74, 140]
             },
             {
-              kicker: "Step 2 · Loop k = 1", kickerClass: "", loops: "1", status: "Rippling back",
+              kicker: "Step 2 · Pass 1", kickerClass: "", loops: "1", status: "Rippling back",
               title: "Pull the signal one short step backward",
               body: "The 1-step critic asks: which nearby waypoints can reach the finish in a single move? Those light up next.",
               vals: { 3: 1.0, 2: 0.86, 6: 0.72, 9: 0.72 }, path: [], agent: [74, 140]
             },
             {
-              kicker: "Step 3 · Early exit at k* = 2", kickerClass: "ok", loops: "2 (early exit)", status: "Path found!",
-              title: "Wave reaches the agent—stop thinking early",
+              kicker: "Step 3 · Early exit (2 passes)", kickerClass: "ok", loops: "2 (early exit)", status: "Path found!",
+              title: "Wave reaches the agent; stop thinking early",
               body: "After just 2 passes the ripple touches the agent. BackLoop halts immediately instead of wasting extra loops and takes the first step toward the goal.",
               vals: { 3: 1.0, 2: 0.86, 6: 0.72, 9: 0.72, 1: 0.74, 5: 0.60, 8: 0.60, 0: 0.62 },
               path: [[74,140], [145,140], [216,140], [286,140]], agent: [145, 140]
@@ -419,13 +537,13 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
             {
               kicker: "Step 1 · Seed", kickerClass: "", loops: "0", status: "Goal lit",
               title: "Start inside a U-shaped dead-end",
-              body: "The finish star sits right behind a thin wall. Walking toward it directly fails—the agent must first move away from the goal to escape the pocket.",
+              body: "The finish star sits right behind a thin wall. Walking straight toward it fails: the agent must first move away from the goal to escape the pocket.",
               vals: { 7: 1.0 }, path: [], agent: [164, 140]
             },
             {
               kicker: "Step 2 · Neural hallucination", kickerClass: "warn", loops: "1", status: "Ghost shortcut!",
               title: "A 94%-accurate critic imagines a shortcut through the wall",
-              body: "Because no neural predictor is 100% error-free, it occasionally assigns high confidence to a jump straight through the thin back wall. The agent tries it—and bumps into the wall.",
+              body: "Because no neural predictor is 100% error-free, it occasionally assigns high confidence to a jump straight through the thin back wall. The agent tries it and bumps into the wall.",
               vals: { 7: 1.0, 0: 0.70 }, ghost: [[164, 140], [276, 140]], ghostCrossed: false,
               path: [], agent: [188, 140]
             }
@@ -434,7 +552,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
             base.push({
               kicker: "Step 3 · Self-Correction OFF", kickerClass: "warn", loops: "1 (repeating)", status: "Stuck on wall",
               title: "Without self-correction, the agent stays trapped",
-              body: "With feedback off, the planner keeps trusting the same hallucinated shortcut on the next step and stalls against the back wall (U-Trap success drops to ~20%). Toggle Self-Correction ON to see the fix.",
+              body: "With feedback off, the planner keeps trusting the same hallucinated shortcut and stalls against the back wall (grid-free U-Trap success drops from 98% to 42%). Toggle Self-Correction ON to see the fix.",
               vals: { 7: 1.0, 0: 0.70 }, ghost: [[164, 140], [276, 140]], ghostCrossed: false,
               path: [], agent: [188, 140]
             });
@@ -442,9 +560,9 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
           }
           base.push(
             {
-              kicker: "Step 3 · Self-Correction ON (+Surp)", kickerClass: "warn", loops: "0 (replan)", status: "Shortcut crossed out",
-              title: "One bump crosses out the bad shortcut—zero retraining",
-              body: "The moment the local controller stalls, BackLoop suppresses that edge neighborhood on the fly. Now the backward wave cannot cheat through the wall.",
+              kicker: "Step 3 · Self-Correction ON", kickerClass: "warn", loops: "0 (replan)", status: "Shortcut crossed out",
+              title: "One bump crosses out the bad shortcut (zero retraining)",
+              body: "The moment the local controller stalls, BackLoop crosses out that wall-crossing move on the fly. Now the backward wave cannot cheat through the wall.",
               vals: { 7: 1.0 }, ghost: [[164, 140], [276, 140]], ghostCrossed: true,
               path: [], agent: [164, 140]
             },
@@ -457,18 +575,18 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
               path: [], agent: [164, 140]
             },
             {
-              kicker: "Step 5 · Early exit at k* = 6", kickerClass: "ok", loops: "6 (early exit)", status: "Detour connected!",
+              kicker: "Step 5 · Early exit (6 passes)", kickerClass: "ok", loops: "6 (early exit)", status: "Detour connected!",
               title: "The wave reaches the mouth of the pocket",
-              body: "The ripple wraps back into the pocket and reaches the agent. BackLoop stops looping and picks its first step—moving LEFT, away from the goal, toward the exit.",
+              body: "The ripple wraps back into the pocket and reaches the agent. BackLoop stops looping and picks its first step: moving left, away from the goal, toward the exit.",
               vals: { 7: 1.0, 6: 0.88, 11: 0.88, 5: 0.76, 10: 0.76, 4: 0.65, 9: 0.65, 3: 0.54, 2: 0.45, 8: 0.44, 1: 0.37, 0: 0.29 },
               ghost: [[164, 140], [276, 140]], ghostCrossed: true,
               path: [[164,140],[112,140],[66,118],[72,56],[148,42],[232,52],[276,94],[276,140]],
               agent: [112, 140]
             },
             {
-              kicker: "Step 6 · Goal reached", kickerClass: "ok", loops: "Adaptive", status: "Solved (100%)",
+              kicker: "Step 6 · Goal reached", kickerClass: "ok", loops: "Adaptive", status: "Solved",
               title: "Clean wrap-around to the finish",
-              body: "Following one-hop local subgoals around the wing solves the U-Trap reliably—without ever seeing a multi-step detour during training.",
+              body: "Following one-hop local subgoals around the wing solves the U-Trap reliably without ever seeing a multi-step detour during training.",
               vals: { 7: 1.0, 6: 0.88, 5: 0.76, 4: 0.65, 3: 0.54, 2: 0.45, 1: 0.37, 0: 0.29 },
               ghost: [[164, 140], [276, 140]], ghostCrossed: true,
               path: [[164,140],[112,140],[66,118],[72,56],[148,42],[232,52],[276,94],[276,140]],
@@ -504,9 +622,9 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
               vals: { 5: 1.0 }, crate: [148, 140], crateGhost: null, path: [], agent: [66, 140]
             },
             {
-              kicker: "Step 2 · 4D backward chain", kickerClass: "", loops: "4–5 (early exit)", status: "Push planned",
-              title: "Backward stitching chains push + crossing in 4D state",
-              body: "Because the 1-step state includes both agent and crate coordinates, the backward wave connects (goal, crate cleared) back to (agent below crate) and finally to the start.",
+              kicker: "Step 2 · Backward chain", kickerClass: "", loops: "4–5 (early exit)", status: "Push planned",
+              title: "Backward stitching chains crate push + room crossing",
+              body: "Because each state tracks both agent and crate positions, the backward wave links 'agent at finish with the door clear' back to 'push the crate aside' and 'walk below the crate'.",
               vals: { 5: 1.0, 4: 0.87, 3: 0.75, 2: 0.64, 1: 0.52, 0: 0.41 },
               crate: [148, 140], crateGhost: [148, 72],
               path: [[66,140],[130,198],[136,140],[214,140],[292,140]],
@@ -515,7 +633,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
             {
               kicker: "Step 3 · Sideways push", kickerClass: "", loops: "2", status: "Doorway cleared",
               title: "Slide the crate out of the way",
-              body: "System-1 executes the single local push subgoal, sliding the crate upward along the wall and opening the gap.",
+              body: "The local motor controller executes the single local push subgoal, sliding the crate upward along the wall and opening the gap.",
               vals: { 5: 1.0, 4: 0.87, 3: 0.75 },
               crate: [148, 72], crateGhost: [148, 140],
               path: [[66,140],[130,198],[136,140],[214,140],[292,140]],
@@ -524,7 +642,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
             {
               kicker: "Step 4 · Goal reached", kickerClass: "ok", loops: "1", status: "Solved",
               title: "Cross into Room 2 and finish",
-              body: "With the doorway clear, BackLoop walks straight through the gap to the goal—all from 1-step local training data.",
+              body: "With the doorway clear, BackLoop walks straight through the gap to the finish using only 1-step local training data.",
               vals: { 5: 1.0, 4: 0.87 },
               crate: [148, 72], crateGhost: [148, 140],
               path: [[66,140],[130,198],[136,140],[214,140],[292,140]],
@@ -569,6 +687,8 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
       const toggleGroup = document.getElementById("surp-toggle-group");
       toggleGroup.style.opacity = sc.hasSurpToggle ? "1" : "0.35";
       toggleGroup.style.pointerEvents = sc.hasSurpToggle ? "auto" : "none";
+      toggleGroup.setAttribute("aria-disabled", sc.hasSurpToggle ? "false" : "true");
+      toggleGroup.title = sc.hasSurpToggle ? "Toggle wall-bump self-correction" : "Self-correction toggle is demonstrated on U-Trap";
       document.getElementById("btn-surp-on").className = "seg-btn" + (surpOn ? " active-blue" : "");
       document.getElementById("btn-surp-off").className = "seg-btn" + (!surpOn ? " active-vermilion" : "");
 
@@ -662,7 +782,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
         timer = setInterval(() => {
           stepIdx = (stepIdx + 1) % getSteps().length;
           renderArena();
-        }, 2800);
+        }, 4000);
       }
     }
 
@@ -725,7 +845,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
         walls: [[90, 22, 8, 56], [52, 22, 46, 8], [52, 70, 46, 8]], start: [72, 50], goal: [128, 50], path: [[72,50],[34,50],[36,12],[108,14],[128,50]]
       },
       {
-        name: "Blocked Door (4D)", hops: "4–6 hops",
+        name: "Blocked Door (agent + crate)", hops: "4–6 hops",
         desc: "An oversized crate plugs the doorway. Push it sideways first, then walk into Room 2.",
         walls: [[82, 4, 8, 34], [82, 62, 8, 34]], crate: [68, 50], crateMoved: [68, 22],
         start: [26, 54], goal: [134, 50], path: [[26,54],[54,74],[68,50],[102,50],[134,50]]
@@ -828,7 +948,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
       });
     });
 
-    const FALLBACK_DATA = {"meta": "5 seeds \u00d7 24 unseen worlds/task (720 episodes/method) \u00b7 mean \u00b1 sample std", "headline": [{"id": "grid_surp", "label": "BackLoop \u2014 Grid (+Surp)", "sub": "Uniform lattice + self-correction", "color": "#0066A6", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 99.2, "obs5": 99.5, "obs5_std": 0.5}, {"id": "prm_surp", "label": "BackLoop \u2014 Random PRM (+Surp)", "sub": "Uniform collision-free waypoints + self-correction", "color": "#4B8BBE", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 99.2, "UBarrier": 100.0, "BlockedDoor": 97.5, "obs5": 99.3, "obs5_std": 1.1}, {"id": "hybrid_surp", "label": "BackLoop \u2014 Memory + MDN (+Surp)", "sub": "Grid-free episodic clouds + 1-step proposals", "color": "#0F8A6B", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 93.3, "UBarrier": 97.5, "BlockedDoor": 90.8, "obs5": 96.3, "obs5_std": 3.3}, {"id": "bidir_surp", "label": "BackLoop \u2014 Grid-Free MDN (+Surp)", "sub": "Zero grid, zero pre-exploration + self-correction", "color": "#0F8A6B", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 95.8, "UBarrier": 98.3, "BlockedDoor": 83.3, "obs5": 95.5, "obs5_std": 2.7}, {"id": "bidir_nofilter", "label": "BackLoop \u2014 No Collision Filter (+Surp)", "sub": "Pure learned critic rejecting wall jumps", "color": "#4BA38C", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 50.0, "UBarrier": 67.5, "BlockedDoor": 94.2, "obs5": 82.3, "obs5_std": 5.5}, {"id": "bidir_nosurp", "label": "BackLoop \u2014 Without Self-Correction", "sub": "Same model, wall-bump feedback turned off", "color": "#D98A00", "OpenGoal": 100.0, "TwoRooms": 89.2, "FourRooms": 94.2, "SlalomBaffle": 78.3, "UBarrier": 41.7, "BlockedDoor": 78.3, "obs5": 76.3, "obs5_std": 8.3}, {"id": "bidir_notrunc", "label": "BackLoop \u2014 Untruncated Goal Tail", "sub": "Smooth global pull instead of local goal cloud", "color": "#C94A1A", "OpenGoal": 100.0, "TwoRooms": 85.8, "FourRooms": 96.7, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 80.8, "obs5": 52.7, "obs5_std": 1.9}, {"id": "qm", "label": "Quasimetric Chain Baseline", "sub": "Looped gradient descent on 1-step metric", "color": "#646A75", "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"id": "k1", "label": "Single-Pass / Direct Baselines (K=1)", "sub": "Same critic capped at 1 loop pass (no stitching)", "color": "#9499A3", "OpenGoal": 100.0, "TwoRooms": 10.8, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 4.2, "obs5": 4.2, "obs5_std": 1.7}], "full": [{"name": "GreedySys1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 0.0, "obs5": 1.2, "obs5_std": 0.5}, {"name": "OneStepBC", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 1.7, "obs5": 1.5, "obs5_std": 0.7}, {"name": "QuasimetricLoop", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"name": "BackLoop-K1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 10.8, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 4.2, "obs5": 4.2, "obs5_std": 1.7}, {"name": "BackLoop-BiDirMDN-NoTrunc (+Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 85.8, "FourRooms": 96.7, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 80.8, "obs5": 52.7, "obs5_std": 1.9}, {"name": "BackLoop-BiDirMDN-NoFilter (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 50.0, "UBarrier": 67.5, "BlockedDoor": 94.2, "obs5": 82.3, "obs5_std": 5.5}, {"name": "BackLoop-Runnalls (No-Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 60.0, "FourRooms": 72.5, "SlalomBaffle": 4.2, "UBarrier": 13.3, "BlockedDoor": 46.7, "obs5": 39.3, "obs5_std": 7.1}, {"name": "BackLoop-Runnalls (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 77.5, "FourRooms": 81.7, "SlalomBaffle": 5.0, "UBarrier": 75.0, "BlockedDoor": 54.2, "obs5": 58.7, "obs5_std": 4.4}, {"name": "BackLoop-Hybrid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 87.5, "FourRooms": 91.7, "SlalomBaffle": 68.3, "UBarrier": 11.7, "BlockedDoor": 87.5, "obs5": 69.3, "obs5_std": 9.5}, {"name": "BackLoop-BiDirMDN (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 89.2, "FourRooms": 94.2, "SlalomBaffle": 78.3, "UBarrier": 41.7, "BlockedDoor": 78.3, "obs5": 76.3, "obs5_std": 8.3}, {"name": "BackLoop-Grid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 92.5, "FourRooms": 94.2, "SlalomBaffle": 97.5, "UBarrier": 93.3, "BlockedDoor": 100.0, "obs5": 95.5, "obs5_std": 3.6}, {"name": "BackLoop-BiDirMDN (+Surp)", "sep": true, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 95.8, "UBarrier": 98.3, "BlockedDoor": 83.3, "obs5": 95.5, "obs5_std": 2.7}, {"name": "BackLoop-Hybrid (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 93.3, "UBarrier": 97.5, "BlockedDoor": 90.8, "obs5": 96.3, "obs5_std": 3.3}, {"name": "BackLoop-RandPRM (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 99.2, "UBarrier": 100.0, "BlockedDoor": 97.5, "obs5": 99.3, "obs5_std": 1.1}, {"name": "BackLoop-Grid (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 99.2, "obs5": 99.5, "obs5_std": 0.5}]};
+    const FALLBACK_DATA = {"meta": "5 seeds \u00d7 24 unseen worlds/task (720 episodes/method) \u00b7 mean \u00b1 sample std", "headline": [{"id": "grid_surp", "label": "BackLoop (with grid)", "sub": "Uniform grid waypoints + wall-bump self-correction", "color": "#0066A6", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 99.2, "obs5": 99.5, "obs5_std": 0.5}, {"id": "bidir_surp", "label": "BackLoop (grid-free)", "sub": "Learned 1-step waypoints + wall-bump self-correction", "color": "#0F8A6B", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 95.8, "UBarrier": 98.3, "BlockedDoor": 83.3, "obs5": 95.5, "obs5_std": 2.7}, {"id": "bidir_nofilter", "label": "BackLoop (no collision filter)", "sub": "Grid-free, relying purely on learned critic", "color": "#4BA38C", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 50.0, "UBarrier": 67.5, "BlockedDoor": 94.2, "obs5": 82.3, "obs5_std": 5.5}, {"id": "bidir_nosurp", "label": "BackLoop (no self-correction)", "sub": "Same grid-free model, wall-bump feedback turned off", "color": "#D98A00", "OpenGoal": 100.0, "TwoRooms": 89.2, "FourRooms": 94.2, "SlalomBaffle": 78.3, "UBarrier": 41.7, "BlockedDoor": 78.3, "obs5": 76.3, "obs5_std": 8.3}, {"id": "bidir_notrunc", "label": "BackLoop (broad goal pull)", "sub": "Smooth global pull instead of local goal seeding", "color": "#C94A1A", "OpenGoal": 100.0, "TwoRooms": 85.8, "FourRooms": 96.7, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 80.8, "obs5": 52.7, "obs5_std": 1.9}, {"id": "qm", "label": "Continuous chain baseline", "sub": "Looped gradient descent on 1-step distance metric", "color": "#646A75", "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"id": "k1", "label": "Single-pass baseline", "sub": "Same critic capped at 1 loop pass (no stitching)", "color": "#9499A3", "OpenGoal": 100.0, "TwoRooms": 10.8, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 4.2, "obs5": 4.2, "obs5_std": 1.7}], "full": [{"name": "GreedySys1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 0.0, "obs5": 1.2, "obs5_std": 0.5}, {"name": "OneStepBC", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 1.7, "obs5": 1.5, "obs5_std": 0.7}, {"name": "BackLoop-K1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 10.8, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 4.2, "obs5": 4.2, "obs5_std": 1.7}, {"name": "QuasimetricLoop", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"name": "BackLoop-BiDirMDN-NoTrunc (+Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 85.8, "FourRooms": 96.7, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 80.8, "obs5": 52.7, "obs5_std": 1.9}, {"name": "BackLoop-BiDirMDN-NoFilter (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 50.0, "UBarrier": 67.5, "BlockedDoor": 94.2, "obs5": 82.3, "obs5_std": 5.5}, {"name": "BackLoop-Runnalls (No-Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 60.0, "FourRooms": 72.5, "SlalomBaffle": 4.2, "UBarrier": 13.3, "BlockedDoor": 46.7, "obs5": 39.3, "obs5_std": 7.1}, {"name": "BackLoop-Runnalls (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 77.5, "FourRooms": 81.7, "SlalomBaffle": 5.0, "UBarrier": 75.0, "BlockedDoor": 54.2, "obs5": 58.7, "obs5_std": 4.4}, {"name": "BackLoop-Hybrid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 87.5, "FourRooms": 91.7, "SlalomBaffle": 68.3, "UBarrier": 11.7, "BlockedDoor": 87.5, "obs5": 69.3, "obs5_std": 9.5}, {"name": "BackLoop-BiDirMDN (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 89.2, "FourRooms": 94.2, "SlalomBaffle": 78.3, "UBarrier": 41.7, "BlockedDoor": 78.3, "obs5": 76.3, "obs5_std": 8.3}, {"name": "BackLoop-Grid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 92.5, "FourRooms": 94.2, "SlalomBaffle": 97.5, "UBarrier": 93.3, "BlockedDoor": 100.0, "obs5": 95.5, "obs5_std": 3.6}, {"name": "BackLoop-BiDirMDN (+Surp)", "sep": true, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 95.8, "UBarrier": 98.3, "BlockedDoor": 83.3, "obs5": 95.5, "obs5_std": 2.7}, {"name": "BackLoop-Hybrid (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 93.3, "UBarrier": 97.5, "BlockedDoor": 90.8, "obs5": 96.3, "obs5_std": 3.3}, {"name": "BackLoop-RandPRM (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 99.2, "UBarrier": 100.0, "BlockedDoor": 97.5, "obs5": 99.3, "obs5_std": 1.1}, {"name": "BackLoop-Grid (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 99.2, "obs5": 99.5, "obs5_std": 0.5}]};
 
     function hydrateBench(data) {
       BENCH_DATA = data;

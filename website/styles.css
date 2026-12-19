@@ -134,7 +134,7 @@ code {
 
 /* ---------- Minimal Academic Paper Header ---------- */
 .paper-header {
-  padding: 4.1rem 0 2.2rem;
+  padding: 3.6rem 0 1.4rem;
 }
 
 .paper-title {
@@ -168,9 +168,45 @@ code {
   align-items: center;
   gap: 0.45rem 0.9rem;
   font-size: 0.92rem;
-  padding-bottom: 2.0rem;
-  border-bottom: 1px solid var(--rule);
+  padding-bottom: 1.5rem;
 }
+
+/* ---------- Editorial Hero Graphic (Distill Frontispiece) ---------- */
+.hero-figure-wrap {
+  padding: 0 0 2.4rem;
+}
+
+.hero-figure {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+  padding: 1.25rem 1.25rem 0.95rem;
+}
+
+.hero-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+@keyframes heroWavePulse {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.48; }
+}
+.hero-wave-1 { animation: heroWavePulse 3.6s ease-in-out infinite 0s; }
+.hero-wave-2 { animation: heroWavePulse 3.6s ease-in-out infinite 0.55s; }
+.hero-wave-3 { animation: heroWavePulse 3.6s ease-in-out infinite 1.1s; }
+.hero-wave-4 { animation: heroWavePulse 3.6s ease-in-out infinite 1.65s; }
+
+.hero-caption {
+  margin: 0.75rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+.hero-caption strong { color: var(--ink-secondary); }
 
 .paper-links a {
   color: var(--ink);
@@ -530,7 +566,7 @@ h2.section-heading {
 
 .bar-row {
   display: grid;
-  grid-template-columns: 245px 1fr 82px;
+  grid-template-columns: 245px 1fr 114px;
   align-items: center;
   gap: 0.9rem;
   font-size: 0.86rem;
@@ -567,6 +603,7 @@ h2.section-heading {
   font-size: 0.82rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--ink);
   font-weight: 600;
 }

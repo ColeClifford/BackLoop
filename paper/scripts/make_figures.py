@@ -27,7 +27,6 @@ from backloop.envs import (
     MAX_STEP,
     PLANNING_TASKS,
     PlanningEpisode,
-    run_sys1_macro,
     sample_episode,
     step_state,
 )

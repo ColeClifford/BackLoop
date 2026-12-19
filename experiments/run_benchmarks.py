@@ -7,7 +7,7 @@ across held-out randomized test worlds.
 
 Usage:
     JAX_PLATFORMS=cpu python experiments/run_benchmarks.py \
-        --n-snippets 24000 --n-eval 24 --seeds 0 1 --out results/benchmark_6tasks.json
+        --n-snippets 24000 --n-eval 24 --seeds 0 1 2 3 4 --out results/benchmark_6tasks.json
 """
 from __future__ import annotations
 

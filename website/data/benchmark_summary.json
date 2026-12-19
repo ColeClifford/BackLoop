@@ -3,8 +3,8 @@
   "headline": [
     {
       "id": "grid_surp",
-      "label": "BackLoop \u2014 Grid (+Surp)",
-      "sub": "Uniform lattice + self-correction",
+      "label": "BackLoop (with grid)",
+      "sub": "Uniform grid waypoints + wall-bump self-correction",
       "color": "#0066A6",
       "OpenGoal": 100.0,
       "TwoRooms": 100.0,
@@ -16,37 +16,9 @@
       "obs5_std": 0.5
     },
     {
-      "id": "prm_surp",
-      "label": "BackLoop \u2014 Random PRM (+Surp)",
-      "sub": "Uniform collision-free waypoints + self-correction",
-      "color": "#4B8BBE",
-      "OpenGoal": 100.0,
-      "TwoRooms": 100.0,
-      "FourRooms": 100.0,
-      "SlalomBaffle": 99.2,
-      "UBarrier": 100.0,
-      "BlockedDoor": 97.5,
-      "obs5": 99.3,
-      "obs5_std": 1.1
-    },
-    {
-      "id": "hybrid_surp",
-      "label": "BackLoop \u2014 Memory + MDN (+Surp)",
-      "sub": "Grid-free episodic clouds + 1-step proposals",
-      "color": "#0F8A6B",
-      "OpenGoal": 100.0,
-      "TwoRooms": 100.0,
-      "FourRooms": 100.0,
-      "SlalomBaffle": 93.3,
-      "UBarrier": 97.5,
-      "BlockedDoor": 90.8,
-      "obs5": 96.3,
-      "obs5_std": 3.3
-    },
-    {
       "id": "bidir_surp",
-      "label": "BackLoop \u2014 Grid-Free MDN (+Surp)",
-      "sub": "Zero grid, zero pre-exploration + self-correction",
+      "label": "BackLoop (grid-free)",
+      "sub": "Learned 1-step waypoints + wall-bump self-correction",
       "color": "#0F8A6B",
       "OpenGoal": 100.0,
       "TwoRooms": 100.0,
@@ -59,8 +31,8 @@
     },
     {
       "id": "bidir_nofilter",
-      "label": "BackLoop \u2014 No Collision Filter (+Surp)",
-      "sub": "Pure learned critic rejecting wall jumps",
+      "label": "BackLoop (no collision filter)",
+      "sub": "Grid-free, relying purely on learned critic",
       "color": "#4BA38C",
       "OpenGoal": 100.0,
       "TwoRooms": 100.0,
@@ -73,8 +45,8 @@
     },
     {
       "id": "bidir_nosurp",
-      "label": "BackLoop \u2014 Without Self-Correction",
-      "sub": "Same model, wall-bump feedback turned off",
+      "label": "BackLoop (no self-correction)",
+      "sub": "Same grid-free model, wall-bump feedback turned off",
       "color": "#D98A00",
       "OpenGoal": 100.0,
       "TwoRooms": 89.2,
@@ -87,8 +59,8 @@
     },
     {
       "id": "bidir_notrunc",
-      "label": "BackLoop \u2014 Untruncated Goal Tail",
-      "sub": "Smooth global pull instead of local goal cloud",
+      "label": "BackLoop (broad goal pull)",
+      "sub": "Smooth global pull instead of local goal seeding",
       "color": "#C94A1A",
       "OpenGoal": 100.0,
       "TwoRooms": 85.8,
@@ -101,8 +73,8 @@
     },
     {
       "id": "qm",
-      "label": "Quasimetric Chain Baseline",
-      "sub": "Looped gradient descent on 1-step metric",
+      "label": "Continuous chain baseline",
+      "sub": "Looped gradient descent on 1-step distance metric",
       "color": "#646A75",
       "OpenGoal": 100.0,
       "TwoRooms": 36.7,
@@ -115,7 +87,7 @@
     },
     {
       "id": "k1",
-      "label": "Single-Pass / Direct Baselines (K=1)",
+      "label": "Single-pass baseline",
       "sub": "Same critic capped at 1 loop pass (no stitching)",
       "color": "#9499A3",
       "OpenGoal": 100.0,
@@ -156,19 +128,6 @@
       "obs5_std": 0.7
     },
     {
-      "name": "QuasimetricLoop",
-      "sep": false,
-      "hi": false,
-      "OpenGoal": 100.0,
-      "TwoRooms": 36.7,
-      "FourRooms": 38.3,
-      "SlalomBaffle": 0.0,
-      "UBarrier": 0.0,
-      "BlockedDoor": 40.0,
-      "obs5": 23.0,
-      "obs5_std": 4.5
-    },
-    {
       "name": "BackLoop-K1",
       "sep": false,
       "hi": false,
@@ -180,6 +139,19 @@
       "BlockedDoor": 4.2,
       "obs5": 4.2,
       "obs5_std": 1.7
+    },
+    {
+      "name": "QuasimetricLoop",
+      "sep": false,
+      "hi": false,
+      "OpenGoal": 100.0,
+      "TwoRooms": 36.7,
+      "FourRooms": 38.3,
+      "SlalomBaffle": 0.0,
+      "UBarrier": 0.0,
+      "BlockedDoor": 40.0,
+      "obs5": 23.0,
+      "obs5_std": 4.5
     },
     {
       "name": "BackLoop-BiDirMDN-NoTrunc (+Surp)",

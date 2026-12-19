@@ -12,9 +12,9 @@ pdf: $(TARGET).pdf
 sync: $(TARGET).pdf
 	cp $(TARGET).pdf ../website/backloop_paper.pdf
 
-$(TARGET).pdf: $(TARGET).tex references.bib
+$(TARGET).pdf: $(TARGET).tex references.bib figures/fig1_mechanism.pdf figures/fig2_benchmarks.pdf
 	$(PDFLATEX) -interaction=nonstopmode -halt-on-error $(TARGET)
-	@if [ -f references.bib ]; then $(BIBTEX) $(TARGET) || true; fi
+	@if [ -f references.bib ]; then $(BIBTEX) $(TARGET); fi
 	$(PDFLATEX) -interaction=nonstopmode -halt-on-error $(TARGET)
 	$(PDFLATEX) -interaction=nonstopmode -halt-on-error $(TARGET)
 

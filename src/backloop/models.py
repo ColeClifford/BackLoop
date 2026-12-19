@@ -364,6 +364,8 @@ def propose_mdn_modes_jax(params, states: jnp.ndarray, walls: jnp.ndarray) -> tu
 def train_one_step_bc(ds: OneStepDataset, *, steps: int = 1600, seed: int = 0):
     """Unlooped K=1 goal-conditioned 1-step behavior cloning baseline."""
     pos_mask = ds.feasible > 0.5
+    if not np.any(pos_mask):
+        raise ValueError("No feasible transitions found in OneStepDataset for OneStepBC.")
     s_pre = jnp.asarray(ds.s_pre[pos_mask])
     s_post = jnp.asarray(ds.s_post[pos_mask])
     walls = jnp.asarray(ds.walls[pos_mask])
@@ -380,7 +382,7 @@ def train_one_step_bc(ds: OneStepDataset, *, steps: int = 1600, seed: int = 0):
 
 
 def quasimetric_dist_jax(params, si: jnp.ndarray, sj: jnp.ndarray, w: jnp.ndarray) -> jnp.ndarray:
-    """Continuous learned 1-step quasimetric ``d_theta(s_i, s_j | walls) >= 0`` with exact ``d(s, s) = 0``."""
+    """Continuous learned 1-step quasimetric ``d_theta(s_i, s_j | walls) >= 0`` with ``d(s, s) ≈ 0``."""
     bon = si[..., 4:5]
     mask_dim = jnp.concatenate([jnp.ones_like(bon), jnp.ones_like(bon), bon, bon], axis=-1)
     base_dist = jnp.sqrt(jnp.sum(((sj[..., :4] - si[..., :4]) * mask_dim) ** 2, axis=-1) + 1e-8)
@@ -391,9 +393,9 @@ def quasimetric_dist_jax(params, si: jnp.ndarray, sj: jnp.ndarray, w: jnp.ndarra
 def train_quasimetric(ds: OneStepDataset, *, steps: int = 2400, seed: int = 0):
     """Continuous learned 1-step quasimetric potential ``d_theta(s_i, s_j | walls)`` baseline.
 
-    Trained strictly on the same 1-step dataset with exact identity ``d(s, s) = 0``,
-    travel-distance targets on feasible 1-step transitions, high penalty on blocked
-    transitions, and same-world triangle-inequality regularization.
+    Trained strictly on the same 1-step dataset with ``d(s, s) ≈ 0``, travel-distance
+    targets on feasible 1-step transitions, high penalty on blocked transitions, and
+    midpoint triangle-inequality regularization.
     """
     s_pre = jnp.asarray(ds.s_pre)
     s_tgt = jnp.asarray(ds.s_target)

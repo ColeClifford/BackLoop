@@ -45,7 +45,7 @@ bwd, _  = train_backward_mdn(ds, steps=1000, seed=5)
 fwd, _  = train_forward_mdn(ds, steps=1000, seed=7)
 models  = {"feas": feas, "bwd": bwd, "fwd": fwd}
 
-# 3. Solve unseen UBarrier bug-traps with grid-free backward stitching + online +Surp
+# 3. Solve unseen U-shaped traps ("UBarrier") with grid-free backward stitching + wall-bump self-correction
 eps = sample_episodes("UBarrier", 8, seed=2026)
 rows = [
     evaluate_episode("BackLoop-BiDirMDN", ep, models, np.random.default_rng(i), use_surp=True)
@@ -58,12 +58,12 @@ print(f"UBarrier success: {100 * np.mean([r['success'] for r in rows]):.1f}%")
 
 ## Core Idea
 
-1. **Train strictly on 1-step local transitions.** Using only single-macro exploratory snippets (`24,000` snippets/seed, $\approx 27{,}006$ transitions after hindsight relabeling), train a local feasibility critic $E_\theta(s_i, s_j \mid W) \in [0, 1]$ and lightweight 8-mode bidirectional 1-step Mixture Density Networks ($q_\psi, q_\phi$).
-2. **Build compact continuous state clouds.** Form $N \approx 47\text{--}78$ candidate waypoints via bidirectional 1-step MDN expansion (`BiDirMDN`, zero prior exploration), exact Runnalls (2007) KL-bound compression of episodic visits (`Runnalls` / `Hybrid`, $M_{\max}=56$), uniform collision-free PRM (`RandPRM`), or a lattice reference (`Grid`).
+1. **Train strictly on 1-step local transitions.** Using only single-macro exploratory snippets (`24,000` snippets/seed, ~27,006 transitions after hindsight relabeling), train a local feasibility critic $E_\theta(s_i, s_j \mid W) \in [0, 1]$ (given wall layout $W$) and lightweight 8-mode bidirectional 1-step Mixture Density Networks ($q_\psi, q_\phi$).
+2. **Build compact continuous state clouds.** Form ~47–78 candidate waypoints via bidirectional 1-step MDN expansion (`BiDirMDN`, zero prior exploration), exact Runnalls (2007) KL-bound compression of episodic visits (`Runnalls` / `Hybrid`, $M_{\max}=56$), uniform collision-free PRM (`RandPRM`), or a lattice reference (`Grid`).
 3. **Run a shared-weight backward loop with early exit.** Seed a strictly local truncated Gaussian value cloud $V^{(0)}$ around the goal (exact `0` outside $2.2\sigma_g$, eliminating misleading global Euclidean gradients) and iterate:
    $$V^{(k)}_i = \max\!\Big(V^{(k-1)}_i,\; \max_j \gamma\, \tilde{E}_{ij}\, V^{(k-1)}_j\Big)$$
    halting at the earliest pass $k^* \le 12$ where $V^{(k^*)}[s_{\text{now}}] > \theta_{\text{halt}}$.
-4. **Suppress neural hallucinations online (`+Surp`).** When System-1 stalls on a hallucinated shortcut through a thin wall, a zero-retraining Gaussian inhibition kernel suppresses that edge neighborhood before the next replan.
+4. **Suppress neural hallucinations online (`+Surp`).** When the fast local motor controller (System-1) stalls on a hallucinated shortcut through a thin wall, a zero-retraining Gaussian inhibition kernel suppresses that edge neighborhood before the next replan.
 
 ---
 
@@ -80,7 +80,7 @@ All six tasks share a unified 5D continuous state $s = (a_x, a_y, b_x, b_y, b_{\
 
 All learned models train on the exact same 1-step dataset (`24,000` snippets/seed; mean held-out 1-step accuracy `94.1%`, TP `94.0%`, FP `4.7%`) and are evaluated closed-loop across **5 independent seeds × 24 unseen randomized worlds per task** (`120` test episodes/task, `720` episodes/method; unbiased sample std `ddof=1`; verified output in [`results/benchmark_6tasks.json`](results/benchmark_6tasks.json)):
 
-| Method | OpenGoal | TwoRooms | FourRooms | SlalomBaffle | UBarrier | BlockedDoor | **Obs-5 Avg** | Mean Nodes |
+| Method | OpenGoal | TwoRooms | FourRooms | SlalomBaffle | UBarrier | BlockedDoor | **Obs-5 Avg** | Obs-5 Nodes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `GreedySys1` | 100.0% | 0.0% | 5.8% | 0.0% | 0.0% | 0.0% | **1.2 ± 0.5%** | — |
 | `OneStepBC` (unlooped) | 100.0% | 0.0% | 5.8% | 0.0% | 0.0% | 1.7% | **1.5 ± 0.7%** | — |
@@ -100,7 +100,7 @@ All learned models train on the exact same 1-step dataset (`24,000` snippets/see
 
 ### Key Takeaways
 - **Backward stitching escapes local minima:** `QuasimetricLoop` solves `OpenGoal` (`100%`) and simple single-barrier tasks (`36.7%–40.0%`), but collapses to `0.0%` on `SlalomBaffle` and `UBarrier`. Backward stitching lifts obstacle success to **`95.5%–99.5%`** from the exact same 1-step data.
-- **Local goal truncation is decisive:** Removing truncation (`NoTrunc`) collapses both `SlalomBaffle` and `UBarrier` to `0.0%` (`95.5% → 52.7%` overall).
+- **Strictly local goal seeding is decisive:** Replacing local truncated goal seeding ($\sigma_g=0.14$) with broad untruncated Euclidean shaping (`NoTrunc`, $\sigma_g=0.45$) collapses both `SlalomBaffle` and `UBarrier` to `0.0%` (`95.5% → 52.7%` overall).
 - **Online `+Surp` resolves false-positive ghost edges:** Suppressing stalled transitions lifts `UBarrier` from `41.7% → 98.3%` (`BiDirMDN`) and `11.7% → 97.5%` (`Hybrid`) with zero retraining.
 - **No-collision-filter ablation (`NoFilter`):** Even with analytical collision checks disabled during MDN expansion, $E_\theta$ + `+Surp` alone retains **`82.3%`** obstacle success (`100%` on `TwoRooms`/`FourRooms`, `94.2%` on `BlockedDoor`).
 

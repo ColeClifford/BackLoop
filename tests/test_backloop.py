@@ -28,7 +28,7 @@ from backloop.models import (
     train_forward_mdn,
     train_quasimetric,
 )
-from backloop.planner import BackLoopConfig, plan_quasimetric, run_backward_wave
+from backloop.planner import BackLoopConfig, run_backward_wave
 
 
 def test_all_six_envs_geometry_and_greedy_baseline() -> None:
