@@ -10,13 +10,11 @@ from backloop.clouds import RunnallsCloudBank, collect_lived_visits, runnalls_co
 from backloop.envs import (
     GOAL_RADIUS,
     MACRO_MICRO_STEPS,
-    MAX_WALLS,
     PLANNING_TASKS,
     PlanningEpisode,
     PlanningTask,
     run_sys1_macro,
     sample_episodes,
-    sample_hidden_door_trap,
 )
 from backloop.models import (
     collect_one_step_dataset,
@@ -79,7 +77,9 @@ def evaluate_episode(
             sub[:2] = ep.goal_xy
             k_used = 0
         elif method == "ClassicalPRM-Dijkstra":
-            sub, k_used, n_nodes = plan_classical_prm_dijkstra(cur, ep.goal_xy, plan_walls, rng)
+            sub, k_used, n_nodes = plan_classical_prm_dijkstra(
+                cur, ep.goal_xy, plan_walls, rng, cfg=cfg, failed_edges=fe
+            )
         elif method == "OneStepBC":
             sub = plan_one_step_bc(models["bc"], cur, ep.goal_xy, plan_walls)
             k_used = 1

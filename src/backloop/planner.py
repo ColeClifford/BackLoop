@@ -582,11 +582,15 @@ def plan_classical_prm_dijkstra(
     rng: np.random.Generator,
     *,
     n_spatial: int = 54,
+    cfg: BackLoopConfig = DEFAULT_CONFIG,
+    failed_edges: list[tuple[np.ndarray, np.ndarray]] | None = None,
 ) -> tuple[np.ndarray, int, int]:
-    """Static classical PRM + Dijkstra baseline operating on observed AABB geometry ``walls_obs``.
+    """Classical 2D PRM + Dijkstra baseline operating on observed AABB geometry ``walls_obs``.
 
-    Uses exact analytical line-of-sight collision checks against ``walls_obs`` (no learning, no
-    online stall repair) to contrast directly with ``BackLoop (+Surp)`` under partial observability.
+    Uses exact analytical line-of-sight collision checks against ``walls_obs``. When
+    ``failed_edges`` is provided (``+Surp``), applies the exact same continuous Gaussian
+    edge-inhibition kernel as BackLoop before running Dijkstra, enabling a fair comparison
+    of online stall repair under partial observability.
     """
     nodes = build_random_prm_clouds(state, goal_xy, walls_obs, rng, n_spatial=n_spatial)
     n = nodes.shape[0]
@@ -595,14 +599,27 @@ def plan_classical_prm_dijkstra(
     visited = np.zeros(n, dtype=bool)
     dist[0] = 0.0
 
+    # Optional continuous +Surp inhibition mask matching run_backward_wave
+    keep_mat = np.ones((n, n), dtype=np.float64)
+    if failed_edges:
+        for f_src, f_dst in failed_edges:
+            d_src = np.sum((nodes[:, :4] - f_src[None, :4]) ** 2, axis=1)
+            d_dst = np.sum((nodes[:, :4] - f_dst[None, :4]) ** 2, axis=1)
+            inhibit = np.exp(-0.5 * d_src[:, None] / (cfg.inhibit_src_sigma ** 2)) * np.exp(
+                -0.5 * d_dst[None, :] / (cfg.inhibit_dst_sigma ** 2)
+            )
+            keep_mat = keep_mat * (1.0 - cfg.inhibit_strength * inhibit)
+
     # Precompute analytical collision-free local adjacency within MAX_MACRO_REACH
     adj: list[list[tuple[int, float]]] = [[] for _ in range(n)]
     for i in range(n):
         for j in range(i + 1, n):
             d = float(np.linalg.norm(nodes[j, :2] - nodes[i, :2]))
             if d <= MAX_MACRO_REACH and _segment_is_clear(nodes[i], nodes[j], walls_obs):
-                adj[i].append((j, d))
-                adj[j].append((i, d))
+                if keep_mat[i, j] >= cfg.edge_thresh:
+                    adj[i].append((j, d))
+                if keep_mat[j, i] >= cfg.edge_thresh:
+                    adj[j].append((i, d))
 
     # Dijkstra from node 0 (state) to node 1 (goal)
     for _ in range(n):

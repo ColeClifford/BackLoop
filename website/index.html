@@ -29,10 +29,8 @@
       <a class="nav-brand" href="#top">BackLoop</a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#idea">The Idea</a>
-        <a href="#demo">Interactive Maze</a>
-        <a href="#puzzles">The 6 Puzzles</a>
+        <a href="#demo">Demo</a>
         <a href="#results">Results</a>
-        <a href="#beyond">Unseen &amp; Blind</a>
         <a href="#code">Code</a>
       </nav>
     </div>
@@ -69,7 +67,7 @@
     <!-- ==================== EDITORIAL HERO GRAPHIC ==================== -->
     <section class="hero-figure-wrap" aria-label="Visual overview of BackLoop">
       <div class="wide-col">
-        <figure class="hero-figure" style="margin:0;">
+        <figure class="hero-figure">
           <svg class="hero-svg" viewBox="0 0 940 226" role="img" aria-label="Three-panel visual overview: 1-step local training, backward value ripple around a U-trap, and online self-correction of a ghost shortcut">
             <defs>
               <marker id="h-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
@@ -210,7 +208,7 @@
               During training, the agent only practices single short moves in random rooms and
               learns a tiny local critic: <em>"can I get from spot A to spot B in one move?"</em>
               At test time, BackLoop lights up the goal and ripples that signal backward one hop at
-              a time, turning ~10% single-step success into <strong id="prose-headline-free">98.5%</strong>
+              a time, turning ~10% single-pass success into <strong id="prose-headline-free">98.5%</strong>
               multi-hop success without a spatial grid.
             </div>
           </li>
@@ -422,31 +420,32 @@
           <li>
             <div>
               <strong>Zero-shot transfer to brand-new maze shapes.</strong>
-              We trained BackLoop&rsquo;s 1-step critic strictly on simple doorways
-              (<code>OpenGoal</code>, <code>TwoRooms</code>, <code>FourRooms</code>) with
-              <strong>0% exposure</strong> to U-Traps or Zigzag corridors. Because the critic scores
-              each wall independently in relative coordinates, the same weights transfer zero-shot
-              to unseen <strong>U-Traps at 90.8%&ndash;100.0%</strong> and unseen
-              <strong>Zigzag corridors at 95.8%&ndash;99.2%</strong>.
+              We trained BackLoop&rsquo;s 1-step critic strictly on simple doorways (Open Room, Two
+              Rooms, and Four Rooms) with <strong>0% exposure</strong> to U-Traps or Zigzag
+              corridors. Because the critic scores each wall independently in relative coordinates,
+              the same weights transfer zero-shot to unseen <strong>U-Traps at 90.8%&ndash;100.0%</strong>
+              and unseen <strong>Zigzag corridors at 95.8%&ndash;99.2%</strong>.
             </div>
           </li>
           <li>
             <div>
-              <strong>Routing around invisible, unmapped walls (where classical PRM fails).</strong>
+              <strong>Routing around invisible, unmapped walls.</strong>
               Using the exact same weights with zero map updates, we hid barriers from the map given
-              to the planner: first sealing the closer doorway of a two-door room
-              (<code>HiddenDoorTrap</code>), then erasing the <em>entire</em> U-Trap wall from the
-              map (<code>BlindUBarrier</code>). Static classical PRM + Dijkstra scores
-              <strong>0.0%&ndash;0.8%</strong> because the obstacle is not on its map. BackLoop with
-              wall-bump self-correction discovers the invisible barrier online and routes around it
-              at <strong>85.8%&ndash;95.0%</strong>.
+              to the planner: first sealing the closer doorway of a two-door room, then erasing the
+              <em>entire</em> U-Trap wall from the map. Without wall-bump self-correction, both a
+              classical shortest-path roadmap planner (PRM + Dijkstra) and BackLoop score
+              <strong>0.0%&ndash;0.8%</strong> because the barrier is missing from the map. Adding
+              BackLoop&rsquo;s continuous self-correction lifts the classical planner to
+              <strong>31.7%&ndash;71.7%</strong> and lifts BackLoop to
+              <strong>85.8%&ndash;95.0%</strong>.
             </div>
           </li>
         </ol>
 
         <p class="paper-note">
-          Full 5-seed numbers, error bars, and comparisons against SoRB / Bellman&ndash;Ford / classical PRM
-          are in <a href="./backloop_paper.pdf" target="_blank" rel="noopener">Section 3.3, Figure 3, and Table 3 of the paper</a>.
+          Full 5-seed numbers, error bars, and comparisons against classical PRM+Dijkstra (with and
+          without self-correction) and No-Surp ablations are in
+          <a href="./backloop_paper.pdf" target="_blank" rel="noopener">Section 3.3, Figure 3, and Table 3 of the paper</a>.
         </p>
       </div>
     </section>

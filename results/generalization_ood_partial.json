@@ -432,7 +432,7 @@
   },
   "partial_obs_aggregate": {
     "HiddenDoorTrap": {
-      "ClassicalPRM-Dijkstra": {
+      "ClassicalPRM-Dijkstra (No-Surp)": {
         "success": 0.008333333333333333,
         "success_std": 0.018633899812498248,
         "final_dist": 0.6563409675728348,
@@ -445,6 +445,26 @@
         "mean_loops_std": 0.10840187814496867,
         "stalls": 10.975,
         "stalls_std": 0.8050405441825756,
+        "box_moved": 0.0,
+        "box_moved_std": 0.0,
+        "planned_push": 0.0,
+        "planned_push_std": 0.0,
+        "mean_nodes": 56.0,
+        "mean_nodes_std": 0.0
+      },
+      "ClassicalPRM-Dijkstra (+Surp)": {
+        "success": 0.7166666666666667,
+        "success_std": 0.0950146187582615,
+        "final_dist": 0.22728186231017897,
+        "final_dist_std": 0.08003125264038442,
+        "macros": 14.73333333333333,
+        "macros_std": 0.5633481260385191,
+        "first_loops": 2.708333333333333,
+        "first_loops_std": 0.04166666666666674,
+        "mean_loops": 3.020568757223169,
+        "mean_loops_std": 0.1327937731207877,
+        "stalls": 0.9916666666666666,
+        "stalls_std": 0.3440970470343763,
         "box_moved": 0.0,
         "box_moved_std": 0.0,
         "planned_push": 0.0,
@@ -534,7 +554,7 @@
       }
     },
     "BlindUBarrier": {
-      "ClassicalPRM-Dijkstra": {
+      "ClassicalPRM-Dijkstra (No-Surp)": {
         "success": 0.0,
         "success_std": 0.0,
         "final_dist": 0.5376426142950852,
@@ -547,6 +567,26 @@
         "mean_loops_std": 0.03976490846752492,
         "stalls": 22.741666666666667,
         "stalls_std": 0.5530847835348365,
+        "box_moved": 0.0,
+        "box_moved_std": 0.0,
+        "planned_push": 0.0,
+        "planned_push_std": 0.0,
+        "mean_nodes": 56.0,
+        "mean_nodes_std": 0.0
+      },
+      "ClassicalPRM-Dijkstra (+Surp)": {
+        "success": 0.3166666666666667,
+        "success_std": 0.055901699437494734,
+        "final_dist": 0.5422689062015617,
+        "final_dist_std": 0.055879653126676455,
+        "macros": 24.9,
+        "macros_std": 0.39703764165238725,
+        "first_loops": 1.8833333333333333,
+        "first_loops_std": 0.06846531968814576,
+        "mean_loops": 2.772214226589369,
+        "mean_loops_std": 0.029169687413748802,
+        "stalls": 3.7666666666666666,
+        "stalls_std": 0.24044230077089182,
         "box_moved": 0.0,
         "box_moved_std": 0.0,
         "planned_push": 0.0,
@@ -878,13 +918,24 @@
       },
       "partial_obs": {
         "HiddenDoorTrap": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.6859769448637962,
             "macros": 18.0,
             "first_loops": 2.6666666666666665,
             "mean_loops": 1.7685185185185184,
             "stalls": 10.625,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.625,
+            "final_dist": 0.2925041687903511,
+            "macros": 15.375,
+            "first_loops": 2.75,
+            "mean_loops": 3.099306790023702,
+            "stalls": 1.1666666666666667,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -935,13 +986,24 @@
           }
         },
         "BlindUBarrier": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.5162662714719772,
             "macros": 26.0,
             "first_loops": 1.8333333333333333,
             "mean_loops": 1.1121794871794872,
             "stalls": 23.333333333333332,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.375,
+            "final_dist": 0.4695567621383816,
+            "macros": 24.333333333333332,
+            "first_loops": 1.8333333333333333,
+            "mean_loops": 2.7312084096459093,
+            "stalls": 3.4166666666666665,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -1234,13 +1296,24 @@
       },
       "partial_obs": {
         "HiddenDoorTrap": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.6207588041822115,
             "macros": 18.0,
             "first_loops": 2.7916666666666665,
             "mean_loops": 1.5092592592592593,
             "stalls": 12.291666666666666,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.8333333333333334,
+            "final_dist": 0.147450666726859,
+            "macros": 13.875,
+            "first_loops": 2.6666666666666665,
+            "mean_loops": 2.8888022788758083,
+            "stalls": 0.8333333333333334,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -1291,13 +1364,24 @@
           }
         },
         "BlindUBarrier": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.5403774293760458,
             "macros": 26.0,
             "first_loops": 1.9166666666666667,
             "mean_loops": 1.1955128205128205,
             "stalls": 22.25,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.2916666666666667,
+            "final_dist": 0.5446451865538159,
+            "macros": 25.416666666666668,
+            "first_loops": 1.9583333333333333,
+            "mean_loops": 2.808251645697298,
+            "stalls": 4.0,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -1590,13 +1674,24 @@
       },
       "partial_obs": {
         "HiddenDoorTrap": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.6380368247628212,
             "macros": 18.0,
             "first_loops": 2.7083333333333335,
             "mean_loops": 1.6898148148148149,
             "stalls": 10.708333333333334,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.7916666666666666,
+            "final_dist": 0.15985678785482685,
+            "macros": 14.541666666666666,
+            "first_loops": 2.7083333333333335,
+            "mean_loops": 2.9896972648810887,
+            "stalls": 0.625,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -1647,13 +1742,24 @@
           }
         },
         "BlindUBarrier": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.5433911556998888,
             "macros": 26.0,
             "first_loops": 1.9166666666666667,
             "mean_loops": 1.1169871794871795,
             "stalls": 23.333333333333332,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.375,
+            "final_dist": 0.5099642187034609,
+            "macros": 24.833333333333332,
+            "first_loops": 1.9166666666666667,
+            "mean_loops": 2.769828661676487,
+            "stalls": 3.625,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -1946,13 +2052,24 @@
       },
       "partial_obs": {
         "HiddenDoorTrap": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.041666666666666664,
             "final_dist": 0.6431747573470412,
             "macros": 17.583333333333332,
             "first_loops": 2.8333333333333335,
             "mean_loops": 1.7262731481481481,
             "stalls": 11.083333333333334,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.7083333333333334,
+            "final_dist": 0.20879207854116574,
+            "macros": 14.916666666666666,
+            "first_loops": 2.75,
+            "mean_loops": 2.916741476116476,
+            "stalls": 1.5,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -2003,13 +2120,24 @@
           }
         },
         "BlindUBarrier": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.5398354505499204,
             "macros": 26.0,
             "first_loops": 1.7916666666666667,
             "mean_loops": 1.1923076923076923,
             "stalls": 22.25,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.2916666666666667,
+            "final_dist": 0.614640377984169,
+            "macros": 24.833333333333332,
+            "first_loops": 1.7916666666666667,
+            "mean_loops": 2.7619166104363466,
+            "stalls": 3.875,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -2302,13 +2430,24 @@
       },
       "partial_obs": {
         "HiddenDoorTrap": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.693757506708304,
             "macros": 18.0,
             "first_loops": 2.5833333333333335,
             "mean_loops": 1.773148148148148,
             "stalls": 10.166666666666666,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.625,
+            "final_dist": 0.3278056096376922,
+            "macros": 14.958333333333334,
+            "first_loops": 2.6666666666666665,
+            "mean_loops": 3.20829597621877,
+            "stalls": 0.8333333333333334,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0
@@ -2359,13 +2498,24 @@
           }
         },
         "BlindUBarrier": {
-          "ClassicalPRM-Dijkstra": {
+          "ClassicalPRM-Dijkstra (No-Surp)": {
             "success": 0.0,
             "final_dist": 0.548342764377594,
             "macros": 26.0,
             "first_loops": 1.9166666666666667,
             "mean_loops": 1.1586538461538463,
             "stalls": 22.541666666666668,
+            "box_moved": 0.0,
+            "planned_push": 0.0,
+            "mean_nodes": 56.0
+          },
+          "ClassicalPRM-Dijkstra (+Surp)": {
+            "success": 0.25,
+            "final_dist": 0.572537985627981,
+            "macros": 25.083333333333332,
+            "first_loops": 1.9166666666666667,
+            "mean_loops": 2.7898658054908054,
+            "stalls": 3.9166666666666665,
             "box_moved": 0.0,
             "planned_push": 0.0,
             "mean_nodes": 56.0

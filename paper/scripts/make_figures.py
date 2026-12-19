@@ -277,15 +277,15 @@ def make_fig1(models: dict) -> None:
     mx, my = 0.5 * (gx0 + gx1), 0.5 * (gy0 + gy1)
     ax.scatter([mx], [my], marker="x", s=58, color=OI_VERMILION, linewidths=2.0, zorder=6)
     ax.text(
-        mx,
-        my - 0.14,
+        mx - 0.04,
+        my - 0.22,
         "ghost edge\n(suppressed)",
         color=OI_VERMILION,
-        fontsize=7.2,
+        fontsize=7.0,
         fontweight="bold",
         ha="center",
         va="top",
-        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.82),
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.86),
         zorder=7,
     )
 
@@ -306,10 +306,10 @@ def make_fig1(models: dict) -> None:
 
     # --- Panel (b): Clean 3-Stage Architecture Schematic ---
     axb = fig.add_subplot(gs[0, 1])
-    axb.set_xlim(0.0, 11.4)
+    axb.set_xlim(0.0, 11.7)
     axb.set_ylim(0.0, 5.4)
     axb.axis("off")
-    axb.set_title("(b) Shared-Weight Backward Loop with Early Exit & +Surp", fontweight="bold", pad=7)
+    axb.set_title("(b) Shared-Weight Backward Bellman Loop with Early Exit & +Surp", fontweight="bold", pad=7)
 
     def _box(x, y, w, h, title, body, edge=OI_RULE, fill="white", title_c="#1A1A1A", lw=1.1):
         p = patches.FancyBboxPatch(
@@ -318,12 +318,12 @@ def make_fig1(models: dict) -> None:
         )
         axb.add_patch(p)
         axb.text(x + w / 2, y + h - 0.16, title, ha="center", va="top", fontsize=6.8, fontweight="bold", color=title_c, zorder=4)
-        axb.text(x + w / 2, y + (h - 0.34) / 2, body, ha="center", va="center", fontsize=6.1, color="#4A4A4A", linespacing=1.34, zorder=4)
+        axb.text(x + w / 2, y + (h - 0.34) / 2, body, ha="center", va="center", fontsize=6.0, color="#4A4A4A", linespacing=1.34, zorder=4)
 
     # Stage headers
-    axb.text(1.48, 5.12, "1. PRELUDE (once)", ha="center", va="center", fontsize=7.4, fontweight="bold", color=OI_SLATE)
-    axb.text(6.02, 5.12, "2. SHARED BACKWARD LOOP", ha="center", va="center", fontsize=7.4, fontweight="bold", color=OI_BLUE)
-    axb.text(10.05, 5.12, "3. CODA", ha="center", va="center", fontsize=7.4, fontweight="bold", color=OI_TEAL)
+    axb.text(1.48, 5.12, "1. LOCAL SETUP (once)", ha="center", va="center", fontsize=7.2, fontweight="bold", color=OI_SLATE)
+    axb.text(6.02, 5.12, "2. BACKWARD BELLMAN LOOP", ha="center", va="center", fontsize=7.2, fontweight="bold", color=OI_BLUE)
+    axb.text(10.22, 5.12, "3. EXECUTE", ha="center", va="center", fontsize=7.2, fontweight="bold", color=OI_TEAL)
 
     # Dashed shared-loop frame
     loop_rect = patches.FancyBboxPatch(
@@ -334,11 +334,11 @@ def make_fig1(models: dict) -> None:
     axb.text(6.02, 1.76, r"Repeats $k = 1 \ldots k^* \leq K_{\max}$", ha="center", va="center", fontsize=7.0, fontweight="bold", color=OI_BLUE, zorder=4)
 
     # Boxes (generous widths so titles and equations sit cleanly inside margins)
-    _box(0.18, 3.38, 2.60, 1.38, "Truncated Goal Cloud", "Seed $V^{(0)}$ within $2.2\\sigma_g$\nof $g$; exact $0$ outside\n(no Euclidean tail)", edge=OI_AMBER, fill="#FFFBF2", title_c="#8A5600")
+    _box(0.18, 3.38, 2.60, 1.38, "Local Goal Cloud", "Seed $V^{(0)}$ within $2.2\\sigma_g$\nof $g$; exact $0$ outside\n(no Euclidean tail)", edge=OI_AMBER, fill="#FFFBF2", title_c="#8A5600")
     _box(0.18, 1.60, 2.60, 1.46, "1-Step Local Models", "Continuous clouds (MDN /\nRunnalls) + local critic\n$E_\\theta(s_i, s_j \\mid W)$", edge=OI_SLATE, fill="white")
-    _box(3.62, 2.86, 2.58, 1.72, "Backward Bellman", "Shared 1-step weights:\n$V^{(k)}_i \\leftarrow \\max(V^{(k-1)}_i,$\n$\\max_j \\gamma \\tilde{E}_{ij} V^{(k-1)}_j)$", edge=OI_BLUE, fill="white", title_c=OI_BLUE, lw=1.35)
+    _box(3.62, 2.86, 2.58, 1.72, "Backward Bellman", "Shared 1-step operator:\n$V^{(k)}_i \\leftarrow \\max(V^{(k-1)}_i,$\n$\\max_j \\gamma \\tilde{E}_{ij} V^{(k-1)}_j)$", edge=OI_BLUE, fill="white", title_c=OI_BLUE, lw=1.35)
     _box(6.58, 2.98, 1.88, 1.48, "Early-Exit Gate", "Wave hit $s_{\\mathrm{now}}$?\n$V^{(k)}_0 > \\theta_{\\mathrm{halt}}$", edge=OI_BLUE, fill="white", title_c=OI_BLUE)
-    _box(9.05, 2.86, 2.10, 1.72, "System-1 Coda", "Pick 1-hop subgoal\n$\\arg\\max_j \\tilde{E}_{0j} V^{\\mathrm{prev}}_j$\nExecute $\\pi_1$ ($\\leq 6$ steps)", edge=OI_TEAL, fill="#F3FAF7", title_c=OI_TEAL, lw=1.25)
+    _box(9.05, 2.86, 2.38, 1.72, "Local Controller", "Pick 1-hop subgoal\n$\\arg\\max_j \\tilde{E}_{0j} V^{\\mathrm{prev}}_j$\nExecute $\\pi_1$ ($\\leq 6$ steps)", edge=OI_TEAL, fill="#F3FAF7", title_c=OI_TEAL, lw=1.25)
 
     # Forward arrows
     kw_arr = dict(arrowstyle="-|>,head_length=0.45,head_width=0.25", lw=1.2, color=OI_SLATE, zorder=5)
@@ -354,10 +354,10 @@ def make_fig1(models: dict) -> None:
     axb.text(6.22, 2.20, "No: loop again ($k+1$)", ha="center", va="top", fontsize=6.9, fontweight="bold", color=OI_BLUE)
 
     # Crisp orthogonal bottom +Surp feedback rail
-    axb.plot([10.10, 10.10, 1.48], [2.80, 0.72, 0.72], color=OI_VERMILION, lw=1.4, ls="--", zorder=5)
+    axb.plot([10.24, 10.24, 1.48], [2.80, 0.72, 0.72], color=OI_VERMILION, lw=1.4, ls="--", zorder=5)
     axb.annotate("", xy=(1.48, 1.54), xytext=(1.48, 0.70), arrowprops=dict(arrowstyle="-|>,head_length=0.48,head_width=0.27", lw=1.4, ls="--", color=OI_VERMILION, zorder=5))
     axb.text(
-        5.79,
+        5.86,
         0.72,
         r"+Surp (zero retraining): if $\pi_1$ stalls, suppress stalled edge neighborhood in $\tilde{E}_{ij}$ and replan",
         ha="center",
@@ -491,8 +491,8 @@ def make_fig3() -> None:
     ood_methods = [
         ("GreedySys1", "GreedySys1", OI_SLATE),
         ("BackLoop-BiDirMDN (No-Surp)", "BiDirMDN (No-Surp)", OI_AMBER),
-        ("BackLoop-BiDirMDN (+Surp)", "BiDirMDN (+Surp)", OI_TEAL),
         ("BackLoop-Grid (No-Surp)", "Grid (No-Surp)", "#7FAED1"),
+        ("BackLoop-BiDirMDN (+Surp)", "BiDirMDN (+Surp)", OI_TEAL),
         ("BackLoop-Grid (+Surp)", "Grid (+Surp)", OI_BLUE),
     ]
     x = np.arange(len(ood_tasks))
@@ -503,8 +503,7 @@ def make_fig3() -> None:
         pos = x + (idx - 2.0) * width
         ax1.bar(pos, means, width * 0.92, yerr=stds, color=col, capsize=2.0, error_kw=dict(ecolor="#333333", lw=0.75), label=label, zorder=3)
         for p, m, s in zip(pos, means, stds):
-            if m >= 5.0:
-                ax1.text(p, min(m + s + 2.2, 108.0), f"{m:.0f}%", ha="center", va="bottom", fontsize=6.6, fontweight="bold" if m >= 85 else "normal")
+            ax1.text(p, min(m + s + 2.2, 108.0), f"{m:.0f}%", ha="center", va="bottom", fontsize=6.5, fontweight="bold" if m >= 85 else "normal")
     ax1.set_xticks(x)
     ax1.set_xticklabels(["UBarrier\n(0% seen in train)", "SlalomBaffle\n(0% seen in train)"], fontsize=8.2)
     ax1.set_ylim(0, 115)
@@ -518,20 +517,22 @@ def make_fig3() -> None:
     # --- Panel (b): Partial Observability / Unmapped Obstacles ---
     po_tasks = ["HiddenDoorTrap", "BlindUBarrier"]
     po_methods = [
-        ("ClassicalPRM-Dijkstra", "Classical PRM+Dijkstra", OI_SLATE),
+        ("ClassicalPRM-Dijkstra (No-Surp)", "PRM+Dijkstra (No-Surp)", OI_SLATE),
+        ("ClassicalPRM-Dijkstra (+Surp)", "PRM+Dijkstra (+Surp)", "#9C6ADE"),
         ("BackLoop-BiDirMDN (No-Surp)", "BiDirMDN (No-Surp)", OI_AMBER),
         ("BackLoop-Grid (No-Surp)", "Grid (No-Surp)", "#7FAED1"),
         ("BackLoop-BiDirMDN (+Surp)", "BiDirMDN (+Surp)", OI_TEAL),
         ("BackLoop-Grid (+Surp)", "Grid (+Surp)", OI_BLUE),
     ]
     x2 = np.arange(len(po_tasks))
+    width2 = 0.132
     for idx, (m_key, label, col) in enumerate(po_methods):
         means = [100.0 * po[t][m_key]["success"] for t in po_tasks]
         stds = [100.0 * po[t][m_key]["success_std"] for t in po_tasks]
-        pos = x2 + (idx - 2.0) * width
-        ax2.bar(pos, means, width * 0.92, yerr=stds, color=col, capsize=2.0, error_kw=dict(ecolor="#333333", lw=0.75), label=label, zorder=3)
+        pos = x2 + (idx - 2.5) * width2
+        ax2.bar(pos, means, width2 * 0.90, yerr=stds, color=col, capsize=1.8, error_kw=dict(ecolor="#333333", lw=0.72), label=label, zorder=3)
         for p, m, s in zip(pos, means, stds):
-            ax2.text(p, min(m + s + 2.2, 108.0), f"{m:.0f}%", ha="center", va="bottom", fontsize=6.6, fontweight="bold" if m >= 70 else "normal")
+            ax2.text(p, min(m + s + 2.2, 108.0), f"{m:.0f}%", ha="center", va="bottom", fontsize=6.2, fontweight="bold" if m >= 70 else "normal")
     ax2.set_xticks(x2)
     ax2.set_xticklabels(["HiddenDoorTrap\n(sealed door unmapped)", "BlindUBarrier\n(all walls invisible, $W_{\\mathrm{obs}}=0$)"], fontsize=8.2)
     ax2.set_ylim(0, 115)
@@ -539,7 +540,7 @@ def make_fig3() -> None:
     ax2.grid(axis="y", linestyle=":", color="#D5D2C8", zorder=0)
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
-    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=6.8, frameon=False, ncol=3, columnspacing=0.9)
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=6.5, frameon=False, ncol=3, columnspacing=0.75)
     ax2.set_title(f"(b) Unmapped / Hidden Obstacles ({n_seeds} seeds)", fontsize=9.2, fontweight="bold", pad=8)
 
     fig.savefig(FIG_DIR / "fig3_generalization.pdf", bbox_inches="tight", pad_inches=0.06)

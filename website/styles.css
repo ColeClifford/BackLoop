@@ -177,6 +177,7 @@ code {
 }
 
 .hero-figure {
+  margin: 0;
   background: var(--bg-surface);
   border-top: 1px solid var(--rule-strong);
   border-bottom: 1px solid var(--rule-strong);
@@ -197,6 +198,9 @@ code {
 .hero-wave-2 { animation: heroWavePulse 3.6s ease-in-out infinite 0.55s; }
 .hero-wave-3 { animation: heroWavePulse 3.6s ease-in-out infinite 1.1s; }
 .hero-wave-4 { animation: heroWavePulse 3.6s ease-in-out infinite 1.65s; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-wave-1, .hero-wave-2, .hero-wave-3, .hero-wave-4 { animation: none; opacity: 0.34; }
+}
 
 .hero-caption {
   margin: 0.75rem 0 0;

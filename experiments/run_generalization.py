@@ -72,7 +72,8 @@ def run_seed(
 
     # --- Experiment B: Partial Observability / Unmapped Obstacles ---
     po_configs = [
-        ("ClassicalPRM-Dijkstra", "ClassicalPRM-Dijkstra", False),
+        ("ClassicalPRM-Dijkstra (No-Surp)", "ClassicalPRM-Dijkstra", False),
+        ("ClassicalPRM-Dijkstra (+Surp)", "ClassicalPRM-Dijkstra", True),
         ("BackLoop-Grid (No-Surp)", "BackLoop-Grid", False),
         ("BackLoop-Grid (+Surp)", "BackLoop-Grid", True),
         ("BackLoop-BiDirMDN (No-Surp)", "BackLoop-BiDirMDN", False),

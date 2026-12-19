@@ -97,7 +97,9 @@ Trained strictly on 1-step snippets from **`OpenGoal` + `TwoRooms` + `FourRooms`
 
 | Method | OOD `UBarrier` | OOD `SlalomBaffle` | Unmapped `HiddenDoorTrap` | Invisible `BlindUBarrier` |
 |---|---:|---:|---:|---:|
-| `GreedySys1` / `ClassicalPRM-Dijkstra` | 0.0 ± 0.0% | 0.0 ± 0.0% | 0.8 ± 1.9% | 0.0 ± 0.0% |
+| `GreedySys1` | 0.0 ± 0.0% | 0.0 ± 0.0% | — | — |
+| `ClassicalPRM-Dijkstra (No-Surp)` | — | — | 0.8 ± 1.9% | 0.0 ± 0.0% |
+| `ClassicalPRM-Dijkstra (+Surp)` | — | — | 71.7 ± 9.5% | 31.7 ± 5.6% |
 | `BackLoop-BiDirMDN (No-Surp)` | 9.2 ± 9.5% | 87.5 ± 11.0% | 0.0 ± 0.0% | 0.0 ± 0.0% |
 | `BackLoop-Grid (No-Surp)` | 61.7 ± 13.0% | 96.7 ± 5.4% | 0.0 ± 0.0% | 0.0 ± 0.0% |
 | **`BackLoop-BiDirMDN (+Surp)`** | **90.8 ± 11.9%** | **95.8 ± 4.2%** | **87.5 ± 5.9%** | **85.8 ± 10.5%** |
@@ -106,8 +108,8 @@ Trained strictly on 1-step snippets from **`OpenGoal` + `TwoRooms` + `FourRooms`
 ### Key Takeaways
 - **Even a 2.0% false-positive rate breaks `No-Surp`:** Multi-hop search actively exploits rare ghost shortcuts across concave walls (`UBarrier`: `11.7%` for `BiDirMDN`, `5.0%` for `Hybrid`); continuous `+Surp` suppression rescues `UBarrier` to **`97.5%–100.0%`** with zero gradient updates.
 - **Strictly local goal seeding is decisive:** Replacing local truncated goal seeding ($\sigma_g=0.14$) with broad untruncated Euclidean shaping (`NoTrunc`, $\sigma_g=0.45$) drops obstacle success by `-42.7 pp` (`98.5% → 55.8%`).
-- **True compositional OOD transfer:** Factorizing $E_\theta$ per wall in relative coordinates unlocks **`90.8%–100.0%`** zero-shot success on unseen `UBarrier` and `SlalomBaffle` topologies never seen during 1-step training.
-- **Works when classical static PRM+Dijkstra fails (`0%`):** On unmapped `HiddenDoorTrap` and completely invisible `BlindUBarrier`, `+Surp` discovers hidden walls online and routes around them at **`85.8%–95.0%`**.
+- **True compositional OOD transfer:** Factorizing $E_\theta$ per wall in relative coordinates enables **`90.8%–100.0%`** zero-shot success on unseen `UBarrier` and `SlalomBaffle` topologies never seen during 1-step training.
+- **Continuous `+Surp` rescues both classical and neural planners under unmapped barriers:** Without `+Surp`, both `ClassicalPRM-Dijkstra` (`0.0%–0.8%`) and `BackLoop` (`0.0%`) fail on `HiddenDoorTrap` and invisible `BlindUBarrier`. Adding `+Surp` lifts `ClassicalPRM-Dijkstra` to `71.7%` / `31.7%` and `BackLoop` to **`87.5%–88.3%`** / **`85.8%–95.0%`**.
 
 ---
 

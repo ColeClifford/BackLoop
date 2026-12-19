@@ -284,7 +284,9 @@ def eval_feasibility_pairs_jax(params, s_i: jnp.ndarray, s_j: jnp.ndarray, walls
 
 
 def train_feasibility_net(ds: OneStepDataset, *, steps: int = 3000, seed: int = 0):
-    """Train factorized, translation- & permutation-invariant 1-step critic ``E_theta(s_i, s_j | walls)``."""
+    """Train factorized 1-step critic ``E_theta(s_i, s_j | walls)`` (permutation-invariant over walls;
+    per-wall factor is strictly translation-invariant while ``base`` encodes fixed arena bounds).
+    """
     s_pre = jnp.asarray(ds.s_pre)
     s_tgt = jnp.asarray(ds.s_target)
     walls = jnp.asarray(ds.walls)
@@ -324,9 +326,10 @@ def train_feasibility_net(ds: OneStepDataset, *, steps: int = 3000, seed: int = 
 def eval_feasibility_matrix_jax(params, nodes: jnp.ndarray, walls: jnp.ndarray) -> jnp.ndarray:
     """Vectorized 1-step feasibility matrix ``E[i, j] = P(1-hop s_i -> s_j | walls)`` over N clouds."""
     n = nodes.shape[0]
+    n_walls = walls.shape[0]
     si = jnp.broadcast_to(nodes[:, None, :], (n, n, STATE_DIM))
     sj = jnp.broadcast_to(nodes[None, :, :], (n, n, STATE_DIM))
-    w = jnp.broadcast_to(walls[None, None, :, :], (n, n, MAX_WALLS, WALL_FEAT_DIM))
+    w = jnp.broadcast_to(walls[None, None, :, :], (n, n, n_walls, WALL_FEAT_DIM))
     probs = jnp.exp(eval_feasibility_logprob_jax(params, si, sj, w))
     da = jnp.sqrt(jnp.sum((sj[..., :2] - si[..., :2]) ** 2, axis=-1) + 1e-6)
     db = jnp.sqrt(jnp.sum((sj[..., 2:4] - si[..., 2:4]) ** 2, axis=-1) + 1e-6) * si[..., 4]
