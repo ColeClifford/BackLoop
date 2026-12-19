@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-import jax
 import jax.numpy as jnp
 import numpy as np
 
@@ -11,16 +10,17 @@ from backloop.clouds import RunnallsCloudBank, collect_lived_visits, runnalls_co
 from backloop.envs import (
     GOAL_RADIUS,
     MACRO_MICRO_STEPS,
+    MAX_WALLS,
     PLANNING_TASKS,
     PlanningEpisode,
     PlanningTask,
     run_sys1_macro,
     sample_episodes,
+    sample_hidden_door_trap,
 )
 from backloop.models import (
-    apply_mlp,
     collect_one_step_dataset,
-    pair_features_jax,
+    eval_feasibility_pairs_jax,
     train_backward_mdn,
     train_feasibility_net,
     train_forward_mdn,
@@ -32,6 +32,7 @@ from backloop.planner import (
     BackLoopConfig,
     plan_backward_gen,
     plan_bidir_gen,
+    plan_classical_prm_dijkstra,
     plan_grid_loop,
     plan_hybrid,
     plan_one_step_bc,
@@ -51,8 +52,14 @@ def evaluate_episode(
     use_surp: bool = False,
     cfg: BackLoopConfig = DEFAULT_CONFIG,
     max_macros: int = 14,
+    walls_obs: np.ndarray | None = None,
 ) -> dict[str, float]:
-    """Run one unseen continuous planning episode closed-loop (System-2 macro -> System-1 micro)."""
+    """Run one unseen continuous planning episode closed-loop (System-2 macro -> System-1 micro).
+
+    When ``walls_obs`` is provided (partial observability / stale map), planners only see
+    ``walls_obs`` while physical execution ``run_sys1_macro`` runs against ground-truth ``ep.walls``.
+    """
+    plan_walls = ep.walls if walls_obs is None else walls_obs
     cur = ep.start.copy()
     loops_list: list[int] = []
     node_counts: list[int] = []
@@ -71,52 +78,54 @@ def evaluate_episode(
             sub = cur.copy()
             sub[:2] = ep.goal_xy
             k_used = 0
+        elif method == "ClassicalPRM-Dijkstra":
+            sub, k_used, n_nodes = plan_classical_prm_dijkstra(cur, ep.goal_xy, plan_walls, rng)
         elif method == "OneStepBC":
-            sub = plan_one_step_bc(models["bc"], cur, ep.goal_xy, ep.walls)
+            sub = plan_one_step_bc(models["bc"], cur, ep.goal_xy, plan_walls)
             k_used = 1
         elif method == "QuasimetricLoop":
-            sub, k_used = plan_quasimetric(models["qm"], cur, ep.goal_xy, ep.walls)
+            sub, k_used = plan_quasimetric(models["qm"], cur, ep.goal_xy, plan_walls)
         elif method == "BackLoop-K1":
             sub, k_used, _, n_nodes = plan_grid_loop(
-                models["feas"], cur, ep.goal_xy, ep.walls, rng, cfg=replace(cfg, k_max=1), failed_edges=None
+                models["feas"], cur, ep.goal_xy, plan_walls, rng, cfg=replace(cfg, k_max=1), failed_edges=None
             )
         elif method == "BackLoop-Grid":
             sub, k_used, _, n_nodes = plan_grid_loop(
-                models["feas"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
+                models["feas"], cur, ep.goal_xy, plan_walls, rng, cfg=cfg, failed_edges=fe
             )
         elif method == "BackLoop-RandPRM":
             sub, k_used, _, n_nodes = plan_rand_prm(
-                models["feas"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
+                models["feas"], cur, ep.goal_xy, plan_walls, rng, cfg=cfg, failed_edges=fe
             )
         elif method == "BackLoop-BwdMDN":
             sub, k_used, _, n_nodes = plan_backward_gen(
-                models["feas"], models["bwd"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
+                models["feas"], models["bwd"], cur, ep.goal_xy, plan_walls, rng, cfg=cfg, failed_edges=fe
             )
         elif method == "BackLoop-BiDirMDN":
             sub, k_used, _, n_nodes = plan_bidir_gen(
-                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, ep.walls, rng, cfg=cfg, failed_edges=fe
+                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, plan_walls, rng, cfg=cfg, failed_edges=fe
             )
         elif method == "BackLoop-BiDirMDN-NoFilter":
             sub, k_used, _, n_nodes = plan_bidir_gen(
-                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, ep.walls, rng,
+                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, plan_walls, rng,
                 cfg=cfg, failed_edges=fe, filter_collisions=False,
             )
         elif method == "BackLoop-BiDirMDN-NoTrunc":
             sub, k_used, _, n_nodes = plan_bidir_gen(
-                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, ep.walls, rng,
+                models["feas"], models["bwd"], models["fwd"], cur, ep.goal_xy, plan_walls, rng,
                 cfg=replace(cfg, truncate_goal=False, goal_sigma=0.45), failed_edges=fe,
             )
         elif method == "BackLoop-Runnalls":
             if cloud_bank is None:
                 raise ValueError("BackLoop-Runnalls requires a non-None cloud_bank.")
             sub, k_used, _, n_nodes = plan_runnalls_mem(
-                models["feas"], cloud_bank, cur, ep.goal_xy, ep.walls, cfg=cfg, failed_edges=fe
+                models["feas"], cloud_bank, cur, ep.goal_xy, plan_walls, cfg=cfg, failed_edges=fe
             )
         elif method == "BackLoop-Hybrid":
             if cloud_bank is None:
                 raise ValueError("BackLoop-Hybrid requires a non-None cloud_bank.")
             sub, k_used, _, n_nodes = plan_hybrid(
-                models["feas"], models["bwd"], models["fwd"], cloud_bank, cur, ep.goal_xy, ep.walls, rng,
+                models["feas"], models["bwd"], models["fwd"], cloud_bank, cur, ep.goal_xy, plan_walls, rng,
                 cfg=cfg, failed_edges=fe,
             )
         else:
@@ -181,11 +190,12 @@ def run_suite_benchmark(
 
     # Held-out 1-step validation accuracy
     ds_val = collect_one_step_dataset(n_snippets=1200, seed=eval_seed + 99, tasks=tasks)
-    val_logits = apply_mlp(
-        feas_p,
-        pair_features_jax(jnp.asarray(ds_val.s_pre), jnp.asarray(ds_val.s_target), jnp.asarray(ds_val.walls)),
-    )[..., 0]
-    val_preds = (np.asarray(jax.nn.sigmoid(val_logits)) >= DEFAULT_CONFIG.edge_thresh).astype(np.float32)
+    val_probs = np.asarray(
+        eval_feasibility_pairs_jax(
+            feas_p, jnp.asarray(ds_val.s_pre), jnp.asarray(ds_val.s_target), jnp.asarray(ds_val.walls)
+        )
+    )
+    val_preds = (val_probs >= DEFAULT_CONFIG.edge_thresh).astype(np.float32)
     val_acc = float(np.mean(val_preds == ds_val.feasible))
     neg = ds_val.feasible <= 0.5
     pos = ds_val.feasible > 0.5

@@ -566,6 +566,73 @@ def plan_hybrid(
     return sub, k_used, v0, int(nodes.shape[0])
 
 
+def _segment_is_clear(p0: np.ndarray, p1: np.ndarray, walls: np.ndarray, *, n_checks: int = 10) -> bool:
+    """Analytical straight-line collision check against known AABB geometry ``walls``."""
+    for t in np.linspace(0.0, 1.0, n_checks):
+        pt = (1.0 - t) * p0[:2] + t * p1[:2]
+        if is_in_collision(pt, walls, margin=AGENT_RADIUS):
+            return False
+    return True
+
+
+def plan_classical_prm_dijkstra(
+    state: np.ndarray,
+    goal_xy: np.ndarray,
+    walls_obs: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    n_spatial: int = 54,
+) -> tuple[np.ndarray, int, int]:
+    """Static classical PRM + Dijkstra baseline operating on observed AABB geometry ``walls_obs``.
+
+    Uses exact analytical line-of-sight collision checks against ``walls_obs`` (no learning, no
+    online stall repair) to contrast directly with ``BackLoop (+Surp)`` under partial observability.
+    """
+    nodes = build_random_prm_clouds(state, goal_xy, walls_obs, rng, n_spatial=n_spatial)
+    n = nodes.shape[0]
+    dist = np.full(n, np.inf, dtype=np.float64)
+    prev = np.full(n, -1, dtype=np.int32)
+    visited = np.zeros(n, dtype=bool)
+    dist[0] = 0.0
+
+    # Precompute analytical collision-free local adjacency within MAX_MACRO_REACH
+    adj: list[list[tuple[int, float]]] = [[] for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1, n):
+            d = float(np.linalg.norm(nodes[j, :2] - nodes[i, :2]))
+            if d <= MAX_MACRO_REACH and _segment_is_clear(nodes[i], nodes[j], walls_obs):
+                adj[i].append((j, d))
+                adj[j].append((i, d))
+
+    # Dijkstra from node 0 (state) to node 1 (goal)
+    for _ in range(n):
+        u = -1
+        best = np.inf
+        for i in range(n):
+            if not visited[i] and dist[i] < best:
+                best = dist[i]
+                u = i
+        if u == -1 or u == 1:
+            break
+        visited[u] = True
+        for v, w in adj[u]:
+            nd = dist[u] + w
+            if nd < dist[v]:
+                dist[v] = nd
+                prev[v] = u
+
+    if not np.isfinite(dist[1]):
+        fb = state.copy()
+        fb[:2] = goal_xy
+        return fb, 0, n
+    cur = 1
+    hops = 0
+    while prev[cur] != 0 and prev[cur] != -1:
+        cur = int(prev[cur])
+        hops += 1
+    return nodes[cur].copy(), hops + 1, n
+
+
 def plan_one_step_bc(params, state: np.ndarray, goal_xy: np.ndarray, walls: np.ndarray) -> np.ndarray:
     x = jnp.concatenate([
         jnp.asarray(state, jnp.float32),

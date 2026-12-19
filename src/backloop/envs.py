@@ -373,6 +373,42 @@ def sample_blocked_door(rng: np.random.Generator) -> PlanningEpisode:
     return PlanningEpisode("BlockedDoor", start, goal_xy, walls, np.array([wx, y_door], dtype=np.float32))
 
 
+def sample_hidden_door_trap(rng: np.random.Generator) -> tuple[PlanningEpisode, np.ndarray]:
+    """Partial-observability task: two doorways exist in ``walls_obs``, but the closer doorway is
+    secretly sealed by an unmapped barrier in ``ep.walls`` (true physics).
+    """
+    wx = float(rng.uniform(-0.10, 0.10))
+    hx = 0.075
+    door_half = 0.19
+    y_top = float(rng.uniform(0.38, 0.56))
+    y_bot = float(rng.uniform(-0.56, -0.38))
+
+    walls_obs = np.zeros((MAX_WALLS, WALL_FEAT_DIM), dtype=np.float32)
+    walls_obs[0] = _wall_segment_x(wx, -ARENA_BOUND, y_bot - door_half, hx)
+    walls_obs[1] = _wall_segment_x(wx, y_bot + door_half, y_top - door_half, hx)
+    walls_obs[2] = _wall_segment_x(wx, y_top + door_half, ARENA_BOUND, hx)
+
+    seal_top = rng.random() < 0.5
+    walls_true = walls_obs.copy()
+    if seal_top:
+        walls_true[3] = _wall_segment_x(wx, y_top - door_half, y_top + door_half, hx)
+        y_near = y_top
+    else:
+        walls_true[3] = _wall_segment_x(wx, y_bot - door_half, y_bot + door_half, hx)
+        y_near = y_bot
+
+    start_x = float(rng.uniform(-0.80, wx - 0.30))
+    goal_x = float(rng.uniform(wx + 0.30, 0.80))
+    start_y = float(np.clip(y_near + rng.uniform(-0.16, 0.16), -0.82, 0.82))
+    goal_y = float(np.clip(y_near + rng.uniform(-0.16, 0.16), -0.82, 0.82))
+    if rng.random() < 0.5:
+        start_x, goal_x = goal_x, start_x
+    start = np.array([start_x, start_y, 0.0, 0.0, 0.0], dtype=np.float32)
+    goal_xy = np.array([goal_x, goal_y], dtype=np.float32)
+    ep = PlanningEpisode("TwoRooms", start, goal_xy, walls_true, np.array([wx, y_near], dtype=np.float32))
+    return ep, walls_obs
+
+
 def sample_episode(task: PlanningTask, rng: np.random.Generator) -> PlanningEpisode:
     samplers = {
         "OpenGoal": sample_open_goal,

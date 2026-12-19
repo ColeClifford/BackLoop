@@ -172,6 +172,48 @@ def pair_features_jax(s_i: jnp.ndarray, s_j: jnp.ndarray, walls: jnp.ndarray) ->
     )
 
 
+def base_pair_features_jax(s_i: jnp.ndarray, s_j: jnp.ndarray) -> jnp.ndarray:
+    """Wall-free local transition features ``(s_i, s_j)`` for free-space, arena bounds, and crate physics (17 dims)."""
+    diff = s_j[..., :4] - s_i[..., :4]
+    a_dist = jnp.sqrt(jnp.sum(diff[..., :2] ** 2, axis=-1, keepdims=True) + 1e-6)
+    b_dist = jnp.sqrt(jnp.sum(diff[..., 2:4] ** 2, axis=-1, keepdims=True) + 1e-6) * s_i[..., 4:5]
+    a_to_b_i = (s_i[..., 2:4] - s_i[..., 0:2]) * s_i[..., 4:5]
+    d_ab_i = jnp.sqrt(jnp.sum(a_to_b_i ** 2, axis=-1, keepdims=True) + 1e-6) * s_i[..., 4:5]
+    v_seg = s_j[..., 0:2] - s_i[..., 0:2]
+    v_len2 = jnp.sum(v_seg ** 2, axis=-1, keepdims=True) + 1e-6
+    t_proj = jnp.clip(jnp.sum((s_i[..., 2:4] - s_i[..., 0:2]) * v_seg, axis=-1, keepdims=True) / v_len2, 0.0, 1.0)
+    closest_a = s_i[..., 0:2] + t_proj * v_seg
+    seg_box_dist = jnp.sqrt(jnp.sum((closest_a - s_i[..., 2:4]) ** 2, axis=-1, keepdims=True) + 1e-6) * s_i[..., 4:5]
+    abs_ai = jnp.abs(s_i[..., :2])
+    abs_aj = jnp.abs(s_j[..., :2])
+    abs_bj = jnp.abs(s_j[..., 2:4]) * s_i[..., 4:5]
+    return jnp.concatenate(
+        [diff, a_dist, b_dist, a_to_b_i, d_ab_i, seg_box_dist, abs_ai, abs_aj, abs_bj, s_i[..., 4:5]],
+        axis=-1,
+    )
+
+
+def rel_wall_features_jax(s_i: jnp.ndarray, s_j: jnp.ndarray, walls: jnp.ndarray) -> jnp.ndarray:
+    """Strictly translation- & permutation-invariant raw relative geometry per wall (17 dims, zero hand-crafted SDFs)."""
+    wc = walls[..., :2]
+    wh = walls[..., 2:4]
+    ai = s_i[..., None, :2]
+    aj = s_j[..., None, :2]
+    bi = s_i[..., None, 2:4]
+    bj = s_j[..., None, 2:4]
+    bon = jnp.broadcast_to(s_i[..., None, 4:5], wc.shape[:-1] + (1,))
+    rel_i = ai - wc
+    rel_j = aj - wc
+    rel_mid = 0.5 * (ai + aj) - wc
+    da = jnp.broadcast_to(aj - ai, wc.shape)
+    rel_bi = (bi - wc) * bon
+    rel_bj = (bj - wc) * bon
+    db = jnp.broadcast_to((bj - bi) * bon, wc.shape)
+    return jnp.concatenate([rel_i, rel_j, rel_mid, da, wh, rel_bi, rel_bj, db, bon], axis=-1)
+
+
+BASE_PAIR_DIM: int = 17
+REL_WALL_DIM: int = 17
 PAIR_FEAT_DIM: int = 5 + 5 + 4 + 1 + 1 + 2 + 1 + 2 + 2 + 1 + MAX_WALLS * WALL_FEAT_DIM  # 54
 MDN_MODES: int = 8
 MDN_IN_DIM: int = STATE_DIM + MAX_WALLS * WALL_FEAT_DIM  # 35
@@ -226,8 +268,23 @@ def _adam_loop(params, loss_fn, idx_sampler, *, steps: int, lr: float):
 # ---------------------------------------------------------------------------
 
 
+def eval_feasibility_logprob_jax(params, s_i: jnp.ndarray, s_j: jnp.ndarray, walls: jnp.ndarray) -> jnp.ndarray:
+    """Log-probability ``log E_theta(s_i, s_j | W) = log sigma(base) + sum_{active m} log sigma(wall_m)``."""
+    log_p_base = jax.nn.log_sigmoid(apply_mlp(params["base"], base_pair_features_jax(s_i, s_j))[..., 0])
+    w_logits = apply_mlp(params["wall"], rel_wall_features_jax(s_i, s_j, walls))[..., 0]
+    active = walls[..., 4] > 0.5
+    log_p_walls = jnp.sum(jnp.where(active, jax.nn.log_sigmoid(w_logits), 0.0), axis=-1)
+    return log_p_base + log_p_walls
+
+
+@jax.jit
+def eval_feasibility_pairs_jax(params, s_i: jnp.ndarray, s_j: jnp.ndarray, walls: jnp.ndarray) -> jnp.ndarray:
+    """Batch 1-step feasibility probabilities ``E_theta(s_i, s_j | walls) in [0, 1]``."""
+    return jnp.exp(eval_feasibility_logprob_jax(params, s_i, s_j, walls))
+
+
 def train_feasibility_net(ds: OneStepDataset, *, steps: int = 3000, seed: int = 0):
-    """Train 1-step local feasibility classifier ``E_theta(s_i, s_j | walls) in [0, 1]``."""
+    """Train factorized, translation- & permutation-invariant 1-step critic ``E_theta(s_i, s_j | walls)``."""
     s_pre = jnp.asarray(ds.s_pre)
     s_tgt = jnp.asarray(ds.s_target)
     walls = jnp.asarray(ds.walls)
@@ -236,13 +293,18 @@ def train_feasibility_net(ds: OneStepDataset, *, steps: int = 3000, seed: int = 
     neg_idx = np.where(ds.feasible <= 0.5)[0]
     if len(pos_idx) == 0 and len(neg_idx) == 0:
         raise ValueError("OneStepDataset is empty.")
-    params = init_mlp(jax.random.PRNGKey(seed), (PAIR_FEAT_DIM, 224, 224, 1))
+    k1, k2 = jax.random.split(jax.random.PRNGKey(seed))
+    params = {
+        "base": init_mlp(k1, (BASE_PAIR_DIM, 128, 128, 1)),
+        "wall": init_mlp(k2, (REL_WALL_DIM, 160, 160, 1)),
+    }
     rng = np.random.default_rng(seed)
 
     def loss_fn(p, idx):
         si, sj, w, y = s_pre[idx], s_tgt[idx], walls[idx], feas[idx]
-        logits = apply_mlp(p, pair_features_jax(si, sj, w))[..., 0]
-        bce = jnp.maximum(logits, 0.0) - logits * y + jnp.log1p(jnp.exp(-jnp.abs(logits)))
+        log_p = eval_feasibility_logprob_jax(p, si, sj, w)
+        prob = jnp.clip(jnp.exp(log_p), 1e-6, 1.0 - 1e-6)
+        bce = -(y * log_p + (1.0 - y) * jnp.log1p(-prob))
         weight = jnp.where(y > 0.5, 1.0, 1.5)
         return jnp.mean(weight * bce)
 
@@ -265,7 +327,7 @@ def eval_feasibility_matrix_jax(params, nodes: jnp.ndarray, walls: jnp.ndarray) 
     si = jnp.broadcast_to(nodes[:, None, :], (n, n, STATE_DIM))
     sj = jnp.broadcast_to(nodes[None, :, :], (n, n, STATE_DIM))
     w = jnp.broadcast_to(walls[None, None, :, :], (n, n, MAX_WALLS, WALL_FEAT_DIM))
-    probs = jax.nn.sigmoid(apply_mlp(params, pair_features_jax(si, sj, w))[..., 0])
+    probs = jnp.exp(eval_feasibility_logprob_jax(params, si, sj, w))
     da = jnp.sqrt(jnp.sum((sj[..., :2] - si[..., :2]) ** 2, axis=-1) + 1e-6)
     db = jnp.sqrt(jnp.sum((sj[..., 2:4] - si[..., 2:4]) ** 2, axis=-1) + 1e-6) * si[..., 4]
     local_ok = (da <= MAX_MACRO_REACH + 0.05) & (db <= 0.55)

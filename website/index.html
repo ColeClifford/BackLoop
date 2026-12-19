@@ -32,6 +32,7 @@
         <a href="#demo">Interactive Maze</a>
         <a href="#puzzles">The 6 Puzzles</a>
         <a href="#results">Results</a>
+        <a href="#beyond">Unseen &amp; Blind</a>
         <a href="#code">Code</a>
       </nav>
     </div>
@@ -209,14 +210,14 @@
               During training, the agent only practices single short moves in random rooms and
               learns a tiny local critic: <em>"can I get from spot A to spot B in one move?"</em>
               At test time, BackLoop lights up the goal and ripples that signal backward one hop at
-              a time, turning ~4% single-step success into <strong id="prose-headline-free">95.5%</strong>
+              a time, turning ~10% single-step success into <strong id="prose-headline-free">98.5%</strong>
               multi-hop success without a spatial grid.
             </div>
           </li>
           <li>
             <div>
               <strong>Cross out AI hallucinations after a single bump.</strong>
-              Even a ~94%-accurate neural critic occasionally imagines a "ghost shortcut" straight
+              Even a ~97%-accurate neural critic occasionally imagines a "ghost shortcut" straight
               through a thin wall. When the agent tries that move and stalls, BackLoop immediately
               crosses out that local shortcut on the fly (zero retraining or gradient updates) and
               replans a real detour around the wall.
@@ -406,6 +407,50 @@
       </div>
     </section>
 
+    <!-- ==================== BEYOND KNOWN MAPS: OOD & INVISIBLE WALLS ==================== -->
+    <section class="essay-section" id="beyond">
+      <div class="prose-col">
+        <div class="section-kicker">Beyond Known Maps</div>
+        <h2 class="section-heading">Unseen Maze Shapes &amp; Invisible Walls</h2>
+        <p>
+          Two natural skeptical questions arise for any continuous planner: <em>did it just memorize
+          the six maze templates</em>, and <em>why not just run a classical shortest-path planner on
+          the map?</em> Two additional 5-seed tests (120 unseen worlds per task) answer both directly:
+        </p>
+
+        <ol class="usecase-list">
+          <li>
+            <div>
+              <strong>Zero-shot transfer to brand-new maze shapes.</strong>
+              We trained BackLoop&rsquo;s 1-step critic strictly on simple doorways
+              (<code>OpenGoal</code>, <code>TwoRooms</code>, <code>FourRooms</code>) with
+              <strong>0% exposure</strong> to U-Traps or Zigzag corridors. Because the critic scores
+              each wall independently in relative coordinates, the same weights transfer zero-shot
+              to unseen <strong>U-Traps at 90.8%&ndash;100.0%</strong> and unseen
+              <strong>Zigzag corridors at 95.8%&ndash;99.2%</strong>.
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Routing around invisible, unmapped walls (where classical PRM fails).</strong>
+              Using the exact same weights with zero map updates, we hid barriers from the map given
+              to the planner: first sealing the closer doorway of a two-door room
+              (<code>HiddenDoorTrap</code>), then erasing the <em>entire</em> U-Trap wall from the
+              map (<code>BlindUBarrier</code>). Static classical PRM + Dijkstra scores
+              <strong>0.0%&ndash;0.8%</strong> because the obstacle is not on its map. BackLoop with
+              wall-bump self-correction discovers the invisible barrier online and routes around it
+              at <strong>85.8%&ndash;95.0%</strong>.
+            </div>
+          </li>
+        </ol>
+
+        <p class="paper-note">
+          Full 5-seed numbers, error bars, and comparisons against SoRB / Bellman&ndash;Ford / classical PRM
+          are in <a href="./backloop_paper.pdf" target="_blank" rel="noopener">Section 3.3, Figure 3, and Table 3 of the paper</a>.
+        </p>
+      </div>
+    </section>
+
     <!-- ==================== QUICKSTART & BIBTEX ==================== -->
     <section class="essay-section" id="code">
       <div class="prose-col">
@@ -542,8 +587,8 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
             },
             {
               kicker: "Step 2 · Neural hallucination", kickerClass: "warn", loops: "1", status: "Ghost shortcut!",
-              title: "A 94%-accurate critic imagines a shortcut through the wall",
-              body: "Because no neural predictor is 100% error-free, it occasionally assigns high confidence to a jump straight through the thin back wall. The agent tries it and bumps into the wall.",
+              title: "A 97%-accurate critic still imagines a shortcut through the wall",
+              body: "Because no neural predictor is 100% error-free, even a 2% false-positive rate lets multi-hop search find a jump straight through the thin back wall. The agent tries it and bumps into the wall.",
               vals: { 7: 1.0, 0: 0.70 }, ghost: [[164, 140], [276, 140]], ghostCrossed: false,
               path: [], agent: [188, 140]
             }
@@ -552,7 +597,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
             base.push({
               kicker: "Step 3 · Self-Correction OFF", kickerClass: "warn", loops: "1 (repeating)", status: "Stuck on wall",
               title: "Without self-correction, the agent stays trapped",
-              body: "With feedback off, the planner keeps trusting the same hallucinated shortcut and stalls against the back wall (grid-free U-Trap success drops from 98% to 42%). Toggle Self-Correction ON to see the fix.",
+              body: "With feedback off, the planner keeps trusting the same hallucinated shortcut and stalls against the back wall (grid-free U-Trap success drops from 100% to 12%). Toggle Self-Correction ON to see the fix.",
               vals: { 7: 1.0, 0: 0.70 }, ghost: [[164, 140], [276, 140]], ghostCrossed: false,
               path: [], agent: [188, 140]
             });
@@ -948,7 +993,7 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
       });
     });
 
-    const FALLBACK_DATA = {"meta": "5 seeds \u00d7 24 unseen worlds/task (720 episodes/method) \u00b7 mean \u00b1 sample std", "headline": [{"id": "grid_surp", "label": "BackLoop (with grid)", "sub": "Uniform grid waypoints + wall-bump self-correction", "color": "#0066A6", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 99.2, "obs5": 99.5, "obs5_std": 0.5}, {"id": "bidir_surp", "label": "BackLoop (grid-free)", "sub": "Learned 1-step waypoints + wall-bump self-correction", "color": "#0F8A6B", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 95.8, "UBarrier": 98.3, "BlockedDoor": 83.3, "obs5": 95.5, "obs5_std": 2.7}, {"id": "bidir_nofilter", "label": "BackLoop (no collision filter)", "sub": "Grid-free, relying purely on learned critic", "color": "#4BA38C", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 50.0, "UBarrier": 67.5, "BlockedDoor": 94.2, "obs5": 82.3, "obs5_std": 5.5}, {"id": "bidir_nosurp", "label": "BackLoop (no self-correction)", "sub": "Same grid-free model, wall-bump feedback turned off", "color": "#D98A00", "OpenGoal": 100.0, "TwoRooms": 89.2, "FourRooms": 94.2, "SlalomBaffle": 78.3, "UBarrier": 41.7, "BlockedDoor": 78.3, "obs5": 76.3, "obs5_std": 8.3}, {"id": "bidir_notrunc", "label": "BackLoop (broad goal pull)", "sub": "Smooth global pull instead of local goal seeding", "color": "#C94A1A", "OpenGoal": 100.0, "TwoRooms": 85.8, "FourRooms": 96.7, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 80.8, "obs5": 52.7, "obs5_std": 1.9}, {"id": "qm", "label": "Continuous chain baseline", "sub": "Looped gradient descent on 1-step distance metric", "color": "#646A75", "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"id": "k1", "label": "Single-pass baseline", "sub": "Same critic capped at 1 loop pass (no stitching)", "color": "#9499A3", "OpenGoal": 100.0, "TwoRooms": 10.8, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 4.2, "obs5": 4.2, "obs5_std": 1.7}], "full": [{"name": "GreedySys1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 0.0, "obs5": 1.2, "obs5_std": 0.5}, {"name": "OneStepBC", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 1.7, "obs5": 1.5, "obs5_std": 0.7}, {"name": "BackLoop-K1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 10.8, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 4.2, "obs5": 4.2, "obs5_std": 1.7}, {"name": "QuasimetricLoop", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"name": "BackLoop-BiDirMDN-NoTrunc (+Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 85.8, "FourRooms": 96.7, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 80.8, "obs5": 52.7, "obs5_std": 1.9}, {"name": "BackLoop-BiDirMDN-NoFilter (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 50.0, "UBarrier": 67.5, "BlockedDoor": 94.2, "obs5": 82.3, "obs5_std": 5.5}, {"name": "BackLoop-Runnalls (No-Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 60.0, "FourRooms": 72.5, "SlalomBaffle": 4.2, "UBarrier": 13.3, "BlockedDoor": 46.7, "obs5": 39.3, "obs5_std": 7.1}, {"name": "BackLoop-Runnalls (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 77.5, "FourRooms": 81.7, "SlalomBaffle": 5.0, "UBarrier": 75.0, "BlockedDoor": 54.2, "obs5": 58.7, "obs5_std": 4.4}, {"name": "BackLoop-Hybrid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 87.5, "FourRooms": 91.7, "SlalomBaffle": 68.3, "UBarrier": 11.7, "BlockedDoor": 87.5, "obs5": 69.3, "obs5_std": 9.5}, {"name": "BackLoop-BiDirMDN (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 89.2, "FourRooms": 94.2, "SlalomBaffle": 78.3, "UBarrier": 41.7, "BlockedDoor": 78.3, "obs5": 76.3, "obs5_std": 8.3}, {"name": "BackLoop-Grid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 92.5, "FourRooms": 94.2, "SlalomBaffle": 97.5, "UBarrier": 93.3, "BlockedDoor": 100.0, "obs5": 95.5, "obs5_std": 3.6}, {"name": "BackLoop-BiDirMDN (+Surp)", "sep": true, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 95.8, "UBarrier": 98.3, "BlockedDoor": 83.3, "obs5": 95.5, "obs5_std": 2.7}, {"name": "BackLoop-Hybrid (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 93.3, "UBarrier": 97.5, "BlockedDoor": 90.8, "obs5": 96.3, "obs5_std": 3.3}, {"name": "BackLoop-RandPRM (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 99.2, "UBarrier": 100.0, "BlockedDoor": 97.5, "obs5": 99.3, "obs5_std": 1.1}, {"name": "BackLoop-Grid (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 99.2, "obs5": 99.5, "obs5_std": 0.5}]};
+    const FALLBACK_DATA = {"meta": "5 seeds \u00d7 24 unseen worlds/task (720 episodes/method) \u00b7 mean \u00b1 sample std", "headline": [{"id": "grid_surp", "label": "BackLoop (with grid)", "sub": "Uniform grid waypoints + wall-bump self-correction", "color": "#0066A6", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 100.0, "obs5": 99.7, "obs5_std": 0.5}, {"id": "bidir_surp", "label": "BackLoop (grid-free)", "sub": "Learned 1-step waypoints + wall-bump self-correction", "color": "#0F8A6B", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 99.2, "UBarrier": 100.0, "BlockedDoor": 93.3, "obs5": 98.5, "obs5_std": 2.1}, {"id": "bidir_nofilter", "label": "BackLoop (no collision filter)", "sub": "Grid-free, relying purely on learned critic", "color": "#4BA38C", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 49.2, "UBarrier": 65.0, "BlockedDoor": 95.0, "obs5": 81.8, "obs5_std": 10.8}, {"id": "bidir_nosurp", "label": "BackLoop (no self-correction)", "sub": "Same grid-free model, wall-bump feedback turned off", "color": "#D98A00", "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 99.2, "SlalomBaffle": 96.7, "UBarrier": 11.7, "BlockedDoor": 89.2, "obs5": 79.3, "obs5_std": 2.9}, {"id": "bidir_notrunc", "label": "BackLoop (broad goal pull)", "sub": "Smooth global pull instead of local goal seeding", "color": "#C94A1A", "OpenGoal": 100.0, "TwoRooms": 93.3, "FourRooms": 98.3, "SlalomBaffle": 0.8, "UBarrier": 0.0, "BlockedDoor": 86.7, "obs5": 55.8, "obs5_std": 1.6}, {"id": "qm", "label": "Continuous chain baseline", "sub": "Looped gradient descent on 1-step distance metric", "color": "#646A75", "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"id": "k1", "label": "Single-pass baseline", "sub": "Same critic capped at 1 loop pass (no stitching)", "color": "#9499A3", "OpenGoal": 100.0, "TwoRooms": 25.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 16.7, "obs5": 9.5, "obs5_std": 4.7}], "full": [{"name": "GreedySys1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 0.0, "obs5": 1.2, "obs5_std": 0.5}, {"name": "OneStepBC", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 0.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 1.7, "obs5": 1.5, "obs5_std": 0.7}, {"name": "BackLoop-K1", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 25.0, "FourRooms": 5.8, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 16.7, "obs5": 9.5, "obs5_std": 4.7}, {"name": "QuasimetricLoop", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 36.7, "FourRooms": 38.3, "SlalomBaffle": 0.0, "UBarrier": 0.0, "BlockedDoor": 40.0, "obs5": 23.0, "obs5_std": 4.5}, {"name": "BackLoop-BiDirMDN-NoTrunc (+Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 93.3, "FourRooms": 98.3, "SlalomBaffle": 0.8, "UBarrier": 0.0, "BlockedDoor": 86.7, "obs5": 55.8, "obs5_std": 1.6}, {"name": "BackLoop-BiDirMDN-NoFilter (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 49.2, "UBarrier": 65.0, "BlockedDoor": 95.0, "obs5": 81.8, "obs5_std": 10.8}, {"name": "BackLoop-Runnalls (No-Surp)", "sep": true, "hi": false, "OpenGoal": 100.0, "TwoRooms": 77.5, "FourRooms": 81.7, "SlalomBaffle": 5.0, "UBarrier": 15.8, "BlockedDoor": 70.8, "obs5": 50.2, "obs5_std": 2.9}, {"name": "BackLoop-Runnalls (+Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 78.3, "FourRooms": 88.3, "SlalomBaffle": 5.8, "UBarrier": 77.5, "BlockedDoor": 80.8, "obs5": 66.2, "obs5_std": 4.6}, {"name": "BackLoop-Hybrid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 99.2, "FourRooms": 98.3, "SlalomBaffle": 90.8, "UBarrier": 5.0, "BlockedDoor": 95.8, "obs5": 77.8, "obs5_std": 2.8}, {"name": "BackLoop-BiDirMDN (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 99.2, "SlalomBaffle": 96.7, "UBarrier": 11.7, "BlockedDoor": 89.2, "obs5": 79.3, "obs5_std": 2.9}, {"name": "BackLoop-Grid (No-Surp)", "sep": false, "hi": false, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 99.2, "SlalomBaffle": 95.0, "UBarrier": 75.0, "BlockedDoor": 98.3, "obs5": 93.5, "obs5_std": 5.3}, {"name": "BackLoop-Hybrid (+Surp)", "sep": true, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 96.7, "UBarrier": 97.5, "BlockedDoor": 95.8, "obs5": 98.0, "obs5_std": 0.7}, {"name": "BackLoop-BiDirMDN (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 99.2, "UBarrier": 100.0, "BlockedDoor": 93.3, "obs5": 98.5, "obs5_std": 2.1}, {"name": "BackLoop-Grid (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 98.3, "UBarrier": 100.0, "BlockedDoor": 100.0, "obs5": 99.7, "obs5_std": 0.5}, {"name": "BackLoop-RandPRM (+Surp)", "sep": false, "hi": true, "OpenGoal": 100.0, "TwoRooms": 100.0, "FourRooms": 100.0, "SlalomBaffle": 100.0, "UBarrier": 100.0, "BlockedDoor": 100.0, "obs5": 100.0, "obs5_std": 0.0}]};
 
     function hydrateBench(data) {
       BENCH_DATA = data;

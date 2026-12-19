@@ -56,6 +56,7 @@ OI_RULE = "#D6D3CA"
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS_PATH = ROOT / "results" / "benchmark_6tasks.json"
+GEN_RESULTS_PATH = ROOT / "results" / "generalization_ood_partial.json"
 FIG_DIR = ROOT / "paper" / "figures"
 
 
@@ -474,6 +475,78 @@ def make_fig2(models: dict) -> None:
     print(f"Wrote {FIG_DIR / 'fig2_benchmarks.pdf'}")
 
 
+def make_fig3() -> None:
+    if not GEN_RESULTS_PATH.exists():
+        print(f"Skipping fig3: {GEN_RESULTS_PATH} not found")
+        return
+    gen = json.loads(GEN_RESULTS_PATH.read_text())
+    ood = gen["ood_aggregate"]
+    po = gen["partial_obs_aggregate"]
+    n_seeds = len(gen["seeds"])
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 3.85), gridspec_kw={"wspace": 0.24})
+
+    # --- Panel (a): Zero-Shot OOD Topology Generalization ---
+    ood_tasks = ["UBarrier", "SlalomBaffle"]
+    ood_methods = [
+        ("GreedySys1", "GreedySys1", OI_SLATE),
+        ("BackLoop-BiDirMDN (No-Surp)", "BiDirMDN (No-Surp)", OI_AMBER),
+        ("BackLoop-BiDirMDN (+Surp)", "BiDirMDN (+Surp)", OI_TEAL),
+        ("BackLoop-Grid (No-Surp)", "Grid (No-Surp)", "#7FAED1"),
+        ("BackLoop-Grid (+Surp)", "Grid (+Surp)", OI_BLUE),
+    ]
+    x = np.arange(len(ood_tasks))
+    width = 0.155
+    for idx, (m_key, label, col) in enumerate(ood_methods):
+        means = [100.0 * ood[t][m_key]["success"] for t in ood_tasks]
+        stds = [100.0 * ood[t][m_key]["success_std"] for t in ood_tasks]
+        pos = x + (idx - 2.0) * width
+        ax1.bar(pos, means, width * 0.92, yerr=stds, color=col, capsize=2.0, error_kw=dict(ecolor="#333333", lw=0.75), label=label, zorder=3)
+        for p, m, s in zip(pos, means, stds):
+            if m >= 5.0:
+                ax1.text(p, min(m + s + 2.2, 108.0), f"{m:.0f}%", ha="center", va="bottom", fontsize=6.6, fontweight="bold" if m >= 85 else "normal")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(["UBarrier\n(0% seen in train)", "SlalomBaffle\n(0% seen in train)"], fontsize=8.2)
+    ax1.set_ylim(0, 115)
+    ax1.set_ylabel("Zero-Shot Success (% ± sample std)", fontsize=8.2)
+    ax1.grid(axis="y", linestyle=":", color="#D5D2C8", zorder=0)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=6.8, frameon=False, ncol=3, columnspacing=0.9)
+    ax1.set_title(f"(a) Zero-Shot OOD Topology ({n_seeds} seeds)", fontsize=9.2, fontweight="bold", pad=8)
+
+    # --- Panel (b): Partial Observability / Unmapped Obstacles ---
+    po_tasks = ["HiddenDoorTrap", "BlindUBarrier"]
+    po_methods = [
+        ("ClassicalPRM-Dijkstra", "Classical PRM+Dijkstra", OI_SLATE),
+        ("BackLoop-BiDirMDN (No-Surp)", "BiDirMDN (No-Surp)", OI_AMBER),
+        ("BackLoop-Grid (No-Surp)", "Grid (No-Surp)", "#7FAED1"),
+        ("BackLoop-BiDirMDN (+Surp)", "BiDirMDN (+Surp)", OI_TEAL),
+        ("BackLoop-Grid (+Surp)", "Grid (+Surp)", OI_BLUE),
+    ]
+    x2 = np.arange(len(po_tasks))
+    for idx, (m_key, label, col) in enumerate(po_methods):
+        means = [100.0 * po[t][m_key]["success"] for t in po_tasks]
+        stds = [100.0 * po[t][m_key]["success_std"] for t in po_tasks]
+        pos = x2 + (idx - 2.0) * width
+        ax2.bar(pos, means, width * 0.92, yerr=stds, color=col, capsize=2.0, error_kw=dict(ecolor="#333333", lw=0.75), label=label, zorder=3)
+        for p, m, s in zip(pos, means, stds):
+            ax2.text(p, min(m + s + 2.2, 108.0), f"{m:.0f}%", ha="center", va="bottom", fontsize=6.6, fontweight="bold" if m >= 70 else "normal")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(["HiddenDoorTrap\n(sealed door unmapped)", "BlindUBarrier\n(all walls invisible, $W_{\\mathrm{obs}}=0$)"], fontsize=8.2)
+    ax2.set_ylim(0, 115)
+    ax2.set_ylabel("Closed-Loop Success (% ± sample std)", fontsize=8.2)
+    ax2.grid(axis="y", linestyle=":", color="#D5D2C8", zorder=0)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=6.8, frameon=False, ncol=3, columnspacing=0.9)
+    ax2.set_title(f"(b) Unmapped / Hidden Obstacles ({n_seeds} seeds)", fontsize=9.2, fontweight="bold", pad=8)
+
+    fig.savefig(FIG_DIR / "fig3_generalization.pdf", bbox_inches="tight", pad_inches=0.06)
+    plt.close(fig)
+    print(f"Wrote {FIG_DIR / 'fig3_generalization.pdf'}")
+
+
 def main() -> None:
     _set_pub_style()
     ds = collect_one_step_dataset(n_snippets=12_000, seed=0)
@@ -483,6 +556,7 @@ def main() -> None:
     models = {"feas": feas, "bwd": bwd, "fwd": fwd}
     make_fig1(models)
     make_fig2(models)
+    make_fig3()
 
 
 if __name__ == "__main__":

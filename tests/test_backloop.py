@@ -17,11 +17,13 @@ from backloop.envs import (
     run_sys1_macro,
     sample_episode,
     sample_episodes,
+    sample_hidden_door_trap,
 )
 from backloop.eval import evaluate_episode
 from backloop.models import (
     MDN_MODES,
     collect_one_step_dataset,
+    eval_feasibility_pairs_jax,
     propose_mdn_modes_jax,
     train_backward_mdn,
     train_feasibility_net,
@@ -130,10 +132,27 @@ def test_runnalls_kl_reduction_invariants() -> None:
 
 
 def test_single_class_dataset_and_quasimetric_open_goal_sanity() -> None:
-    """OpenGoal-only training must not crash, and QuasimetricLoop must clear obstacle-free OpenGoal."""
+    """OpenGoal-only training must not crash, E_theta must be wall-permutation-invariant, and QuasimetricLoop must clear OpenGoal."""
+    import jax.numpy as jnp
+
     ds_open = collect_one_step_dataset(n_snippets=300, seed=0, tasks=("OpenGoal",))
     feas_open, _ = train_feasibility_net(ds_open, steps=20, seed=1)
-    assert len(feas_open) == 3
+    assert set(feas_open.keys()) == {"base", "wall"}
+
+    # Exact permutation invariance across wall slots
+    ep_four = sample_episode("FourRooms", np.random.default_rng(77))
+    w_perm = ep_four.walls[::-1].copy()
+    s_i = ep_four.start[None, :]
+    s_j = (ep_four.start + np.array([0.2, 0.1, 0.0, 0.0, 0.0], dtype=np.float32))[None, :]
+    p_orig = float(eval_feasibility_pairs_jax(feas_open, jnp.asarray(s_i), jnp.asarray(s_j), jnp.asarray(ep_four.walls[None, :]))[0])
+    p_perm = float(eval_feasibility_pairs_jax(feas_open, jnp.asarray(s_i), jnp.asarray(s_j), jnp.asarray(w_perm[None, :]))[0])
+    assert np.isclose(p_orig, p_perm, atol=1e-5)
+
+    # HiddenDoorTrap sampler + ClassicalPRM-Dijkstra smoke check
+    ep_hd, w_obs = sample_hidden_door_trap(np.random.default_rng(13))
+    assert ep_hd.walls[3, 4] > 0.5 and w_obs[3, 4] < 0.5
+    prm_hd = evaluate_episode("ClassicalPRM-Dijkstra", ep_hd, {}, np.random.default_rng(0), walls_obs=w_obs)
+    assert "success" in prm_hd
 
     ds = collect_one_step_dataset(n_snippets=2400, seed=0, tasks=("OpenGoal", "TwoRooms"))
     qm, _ = train_quasimetric(ds, steps=700, seed=4)
