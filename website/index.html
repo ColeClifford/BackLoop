@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BackLoop: Solving Multi-Step Puzzles by Learning Only One Step at a Time</title>
+  <title>BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching</title>
   <meta
     name="description"
     content="BackLoop trains strictly on single short steps—zero multi-step demonstrations—and solves tricky mazes and crate-pushing puzzles by rippling a signal backward from the goal and crossing out hallucinated shortcuts in one bump."
@@ -16,8 +16,8 @@
     content="Trains strictly on single short moves (zero multi-hop demos), then solves unseen mazes, crate-pushing puzzles, and invisible barriers by rippling value backward from the goal and suppressing ghost shortcuts online."
   />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://coleclifford.github.io/BackLoop/" />
-  <meta property="og:image" content="https://coleclifford.github.io/BackLoop/social/backloop_og_card.png" />
+  <meta property="og:url" content="https://coleclifford.cc/BackLoop/" />
+  <meta property="og:image" content="https://coleclifford.cc/BackLoop/social/backloop_og_card.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
 
@@ -28,186 +28,71 @@
     name="twitter:description"
     content="Trains strictly on single short moves (zero multi-hop demos), then solves unseen mazes, crate-pushing puzzles, and invisible barriers by rippling value backward from the goal."
   />
-  <meta name="twitter:image" content="https://coleclifford.github.io/BackLoop/social/backloop_og_card.png" />
+  <meta name="twitter:image" content="https://coleclifford.cc/BackLoop/social/backloop_og_card.png" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23FCFBFA' stroke='%230066A6' stroke-width='2'/%3E%3Ccircle cx='22' cy='16' r='5' fill='%23D98A00' opacity='.28'/%3E%3Ccircle cx='22' cy='16' r='2.5' fill='%23D98A00'/%3E%3Cpath d='M10 16 C10 8, 22 8, 22 13' fill='none' stroke='%230066A6' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%230066A6'/%3E%3C/svg%3E"
-  />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="canonical" href="https://coleclifford.cc/BackLoop/" />
+  <meta name="author" content="Cole Clifford" />
+  <meta name="citation_title" content="BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching" />
+  <meta name="citation_author" content="Cole Clifford" />
+  <meta name="citation_publication_date" content="2026" />
+  <meta name="citation_pdf_url" content="https://coleclifford.cc/BackLoop/backloop_paper.pdf" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./folio.css" />
+  <script defer src="./js/folio.js"></script>
+  <script defer src="./js/cover.js"></script>
 </head>
 <body>
-  <!-- Minimal Sticky Navigation -->
-  <header class="site-nav">
-    <div class="nav-inner">
-      <a class="nav-brand" href="#top">BackLoop</a>
-      <nav class="nav-links" aria-label="Sections">
-        <a href="#idea">The Idea</a>
-        <a href="#demo">Demo</a>
+  <a class="skip" href="#idea">Skip to the article</a>
+  <header class="mast">
+    <div class="wrap mast-row">
+      <a class="brand" href="https://coleclifford.cc/" aria-label="Cole Clifford, portfolio">
+        <img src="./favicon.svg" width="40" height="40" alt="" /><span>Cole Clifford</span>
+      </a>
+      <nav class="chapters" aria-label="Paper sections">
+        <a href="#idea" aria-current="location">Idea</a>
+        <a href="#demo">Explore</a>
         <a href="#results">Results</a>
-        <a href="#code">Code</a>
+        <a href="#bibtex">Cite</a>
       </nav>
     </div>
   </header>
 
   <main id="top">
-    <!-- ==================== ACADEMIC PAPER HEADER ==================== -->
-    <section class="paper-header">
-      <div class="prose-col">
-        <h1 class="paper-title">BackLoop: Solving Multi-Step Puzzles by Learning Only One Step at a Time</h1>
-
-        <p class="paper-subtitle">
-          Most AI planners train on full solutions to long puzzles, so they struggle when a new
-          maze demands a longer detour. <strong>BackLoop</strong> never sees a single multi-step
-          solution during training. It only learns what one short move can reach, then solves
-          multi-room mazes and crate-pushing puzzles by working backward from the finish line and
-          crossing out imagined shortcuts the first time it bumps into a wall.
-        </p>
-
-        <div class="paper-byline">
-          Cole Clifford &nbsp;&middot;&nbsp; Research Preprint (2026)
+    <section class="cover wrap" aria-label="BackLoop overview">
+      <div class="cover-main">
+        <div class="cover-copy">
+          <div class="topic">Planning</div>
+          <h1>BackLoop</h1>
+          <p class="question">Can you solve a maze if you’ve only ever seen one move at a time?</p>
+          <p class="summary">BackLoop works backward from the goal. It links short moves into a route and replans when a wall blocks the way.</p>
+          <nav class="cover-links" aria-label="Paper resources">
+            <a href="#maze">Create your own maze</a>
+            <a href="./backloop_paper.pdf" target="_blank" rel="noopener">PDF <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M2 2H10V10"/></svg></a>
+            <a href="https://github.com/ColeClifford/BackLoop" target="_blank" rel="noopener">Code <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M2 2H10V10"/></svg></a>
+          </nav>
         </div>
-
-        <nav class="paper-links" aria-label="Paper resources">
-          <a class="link-primary" href="./backloop_paper.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
-          <span class="sep">&middot;</span>
-          <a href="https://github.com/ColeClifford/BackLoop" target="_blank" rel="noopener">Code (GitHub)</a>
-          <span class="sep">&middot;</span>
-          <a href="#bibtex">BibTeX</a>
-        </nav>
-      </div>
-    </section>
-
-    <!-- ==================== EDITORIAL HERO GRAPHIC ==================== -->
-    <section class="hero-figure-wrap" aria-label="Visual overview of BackLoop">
-      <div class="wide-col">
-        <figure class="hero-figure">
-          <svg class="hero-svg" viewBox="0 0 940 226" role="img" aria-label="Three-panel visual overview: 1-step local training, backward value ripple around a U-trap, and online self-correction of a ghost shortcut">
-            <defs>
-              <marker id="h-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0066A6" />
-              </marker>
-              <marker id="h-arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#737373" />
-              </marker>
-              <marker id="h-arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#C94A1A" />
-              </marker>
-            </defs>
-
-            <!-- ===== PANEL 1: Learn only 1 short move ===== -->
-            <g transform="translate(8, 6)">
-              <text x="0" y="14" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0066A6">01</text>
-              <text x="20" y="14" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#1A1A1A">Train only on 1 short move</text>
-
-              <rect x="0" y="26" width="276" height="164" rx="3" fill="#FCFBFA" stroke="#E5E3DC" stroke-width="1.1" />
-              <!-- Subtle reach radius circle -->
-              <circle cx="138" cy="108" r="56" fill="#0066A6" fill-opacity="0.05" stroke="#0066A6" stroke-opacity="0.35" stroke-width="1.1" stroke-dasharray="4 3" />
-              <!-- Small barrier segment to show 1-step blocked vs feasible -->
-              <rect x="172" y="70" width="12" height="74" rx="1.5" fill="#2B2D31" />
-              <!-- Feasible 1-step arrows -->
-              <line x1="138" y1="108" x2="95" y2="75" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
-              <line x1="138" y1="108" x2="90" y2="122" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
-              <line x1="138" y1="108" x2="144" y2="58" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
-              <line x1="138" y1="108" x2="132" y2="156" stroke="#0066A6" stroke-width="1.8" marker-end="url(#h-arr-blue)" />
-              <!-- Blocked 1-step attempt hitting wall -->
-              <line x1="138" y1="108" x2="167" y2="108" stroke="#C94A1A" stroke-width="1.7" stroke-dasharray="3 2.5" marker-end="url(#h-arr-red)" />
-              <circle cx="178" cy="108" r="7" fill="#FFFFFF" stroke="#C94A1A" stroke-width="1.2" />
-              <line x1="175" y1="105" x2="181" y2="111" stroke="#C94A1A" stroke-width="1.5" stroke-linecap="round" />
-              <line x1="181" y1="105" x2="175" y2="111" stroke="#C94A1A" stroke-width="1.5" stroke-linecap="round" />
-              <!-- Agent dot -->
-              <circle cx="138" cy="108" r="7" fill="#0066A6" stroke="#FFFFFF" stroke-width="1.8" />
-
-              <text x="138" y="208" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#737373">Zero full mazes or multi-step demos</text>
-            </g>
-
-            <!-- Connector arrow 1 -> 2 -->
-            <line x1="294" y1="114" x2="318" y2="114" stroke="#737373" stroke-width="1.4" marker-end="url(#h-arr-slate)" />
-
-            <!-- ===== PANEL 2: Ripple backward from the finish ===== -->
-            <g transform="translate(330, 6)">
-              <text x="0" y="14" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0F8A6B">02</text>
-              <text x="20" y="14" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#1A1A1A">Ripple backward from finish</text>
-
-              <rect x="0" y="26" width="276" height="164" rx="3" fill="#FCFBFA" stroke="#E5E3DC" stroke-width="1.1" />
-              <!-- Goal cloud glow -->
-              <circle cx="222" cy="108" r="24" fill="#D98A00" fill-opacity="0.14" stroke="#D98A00" stroke-width="1" stroke-dasharray="3 2.5" />
-              <!-- U-barrier -->
-              <rect x="160" y="64" width="12" height="88" rx="1.5" fill="#2B2D31" />
-              <rect x="92" y="64" width="80" height="12" rx="1.5" fill="#2B2D31" />
-              <rect x="92" y="140" width="80" height="12" rx="1.5" fill="#2B2D31" />
-              <!-- Pulsing backward wavefront nodes wrapping around top wing -->
-              <circle class="hero-wave-1" cx="212" cy="70" r="14" fill="#0F8A6B" />
-              <circle class="hero-wave-2" cx="164" cy="46" r="13" fill="#0F8A6B" />
-              <circle class="hero-wave-2" cx="110" cy="46" r="12" fill="#0F8A6B" />
-              <circle class="hero-wave-3" cx="62" cy="70" r="11" fill="#0F8A6B" />
-              <circle class="hero-wave-4" cx="84" cy="108" r="10" fill="#0F8A6B" />
-              <circle cx="212" cy="70" r="4.2" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
-              <circle cx="164" cy="46" r="4.2" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
-              <circle cx="110" cy="46" r="4.0" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
-              <circle cx="62" cy="70" r="3.8" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
-              <circle cx="84" cy="108" r="3.6" fill="#0F8A6B" stroke="#FFF" stroke-width="1" />
-              <!-- Faint unreached nodes bottom -->
-              <circle cx="212" cy="146" r="3.5" fill="#0F8A6B" fill-opacity="0.5" />
-              <circle cx="152" cy="170" r="3.2" fill="#0F8A6B" fill-opacity="0.35" />
-              <circle cx="88" cy="170" r="3.0" fill="#D5D2C8" />
-              <!-- Agent & Finish -->
-              <circle cx="132" cy="108" r="7" fill="#0066A6" stroke="#FFFFFF" stroke-width="1.8" />
-              <polygon points="222,99 224.6,104.5 230.6,105.2 226.2,109.3 227.3,115.2 222,112.3 216.7,115.2 217.8,109.3 213.4,105.2 219.4,104.5" fill="#D98A00" stroke="#6E4400" stroke-width="0.9" />
-
-              <text x="138" y="208" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#737373">Stops early the moment the wave connects</text>
-            </g>
-
-            <!-- Connector arrow 2 -> 3 -->
-            <line x1="616" y1="114" x2="640" y2="114" stroke="#737373" stroke-width="1.4" marker-end="url(#h-arr-slate)" />
-
-            <!-- ===== PANEL 3: Cross out ghost shortcuts & detour ===== -->
-            <g transform="translate(652, 6)">
-              <text x="0" y="14" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#C94A1A">03</text>
-              <text x="20" y="14" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#1A1A1A">Self-correct &amp; route around</text>
-
-              <rect x="0" y="26" width="276" height="164" rx="3" fill="#FCFBFA" stroke="#E5E3DC" stroke-width="1.1" />
-              <circle cx="222" cy="108" r="24" fill="#D98A00" fill-opacity="0.14" stroke="#D98A00" stroke-width="1" stroke-dasharray="3 2.5" />
-              <!-- U-barrier -->
-              <rect x="160" y="64" width="12" height="88" rx="1.5" fill="#2B2D31" />
-              <rect x="92" y="64" width="80" height="12" rx="1.5" fill="#2B2D31" />
-              <rect x="92" y="140" width="80" height="12" rx="1.5" fill="#2B2D31" />
-              <!-- Solved teal path around the top wing -->
-              <path d="M 132 108 L 80 108 Q 52 108 56 76 Q 62 44 114 44 L 184 44 Q 222 44 222 86 L 222 100" fill="none" stroke="#0F8A6B" stroke-width="2.4" stroke-linecap="round" />
-              <!-- Crossed-out ghost shortcut through the back wall -->
-              <line x1="142" y1="108" x2="206" y2="108" stroke="#C94A1A" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#h-arr-red)" opacity="0.7" />
-              <circle cx="166" cy="108" r="9.5" fill="#FFFFFF" stroke="#C94A1A" stroke-width="1.5" />
-              <line x1="162" y1="104" x2="170" y2="112" stroke="#C94A1A" stroke-width="2" stroke-linecap="round" />
-              <line x1="170" y1="104" x2="162" y2="112" stroke="#C94A1A" stroke-width="2" stroke-linecap="round" />
-              <!-- Agent & Finish -->
-              <circle cx="132" cy="108" r="7" fill="#0066A6" stroke="#FFFFFF" stroke-width="1.8" />
-              <polygon points="222,99 224.6,104.5 230.6,105.2 226.2,109.3 227.3,115.2 222,112.3 216.7,115.2 217.8,109.3 213.4,105.2 219.4,104.5" fill="#D98A00" stroke="#6E4400" stroke-width="0.9" />
-
-              <text x="138" y="208" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#737373">One bump crosses out hallucinated shortcuts</text>
-            </g>
-          </svg>
-          <figcaption class="hero-caption">
-            <strong>BackLoop in one glance:</strong> Learn only which nearby spots are reachable in a
-            single short move (left), ripple a value wave backward from the finish star until it
-            connects to the agent (center), and cross out any hallucinated wall shortcut after a
-            single bump so the wave routes around the barrier (right).
-          </figcaption>
+        <figure class="cover-art">
+          <div class="drawing" role="img" aria-label="A route emerges from a flag inside a maze and winds around the walls toward the start."></div>
+          <figcaption><span>Fig. 1</span>Working backward from the goal.</figcaption>
+          <label class="scrub">Trace from goal
+            <input id="cover-control" type="range" min="0" max="11" value="9" step="1" />
+            <output for="cover-control"></output>
+          </label>
         </figure>
       </div>
+      <div class="colophon">
+        <span class="serial">Preprint · 2026</span>
+        <a href="/OrthoSphere/" aria-label="Next paper, OrthoSphere"><span class="serial">Next paper</span>OrthoSphere
+          <svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 7H22M16 1L22 7 16 13"/></svg>
+        </a>
+      </div>
     </section>
 
-    <!-- ==================== THE INTUITION ==================== -->
-    <section class="essay-section" id="idea" style="padding-top: 2.2rem;">
+    <section class="essay-section" id="idea">
       <div class="prose-col">
-        <div class="section-kicker">The Intuition</div>
-        <h2 class="section-heading">Why Learn One Step Instead of Whole Paths?</h2>
+        <div class="section-kicker">Intuition</div>
+        <h2 class="section-heading">Why learn one step at a time?</h2>
 
         <p>
           If a task only needs a straight-line move across an open room, a simple direct policy is
@@ -263,84 +148,163 @@
     <!-- ==================== INTERACTIVE SPATIAL MAZE DEMO ==================== -->
     <section class="essay-section" id="demo">
       <div class="prose-col">
-        <div class="section-kicker">Interactive Walkthrough</div>
-        <h2 class="section-heading">Watch a Backward Wave Solve a Trap</h2>
+        <div class="section-kicker">Explore</div>
+        <h2 class="section-heading">Create your own maze</h2>
         <p>
-          Step through how BackLoop solves three different puzzles using only 1-step local rules.
-          On the <strong>U-Trap</strong>, toggle <strong>Self-Correction</strong> off and on to see
-          why catching a single neural hallucination matters so much.
+          Drag across the board to draw a wall. Move the blue start or the amber goal, then
+          press <strong>Run BackLoop</strong>. Choose <strong>Empty</strong> for a blank board.
+          For a harder test, hide the walls from the planner and see how it handles a collision.
         </p>
-
-        <div class="reading-guide">
-          <span class="guide-label">What you&rsquo;re seeing</span>
-          The agent (<span class="swatch" style="background: var(--blue);"></span><strong>blue dot</strong>)
-          wants to reach the finish (<span class="swatch" style="background: var(--amber);"></span><strong>amber star</strong>).
-          Small dots are continuous candidate waypoints (no rigid grid). As the loop runs,
-          waypoints light up from the goal backward (<span class="swatch" style="background: var(--teal);"></span><strong>teal wave</strong>)
-          until the ripple reaches the agent. A dashed
-          <span class="swatch" style="background: var(--vermilion);"></span><strong>red arrow</strong>
-          shows a false-positive "ghost shortcut" imagined through a thin wall.
-        </div>
       </div>
 
       <div class="wide-col">
-        <div class="figure-frame">
-          <div class="figure-bar">
-            <div class="ctrl-group" role="group" aria-label="Puzzle selector">
-              <span class="ctrl-label">Puzzle</span>
-              <button class="seg-btn puzzle-btn" data-puzzle="open">Open Room</button>
-              <button class="seg-btn puzzle-btn active" data-puzzle="utrap">U-Trap</button>
-              <button class="seg-btn puzzle-btn" data-puzzle="door">Blocked Door</button>
+        <div class="figure-frame" id="maze" role="region" aria-label="Maze builder and walkthrough">
+          <!-- Mode switcher: Live Sandbox vs Walkthrough -->
+          <div class="mode-bar">
+            <div class="mode-tabs" role="tablist" aria-label="Demo mode">
+              <button class="seg-btn active-blue" id="tab-sandbox" role="tab" aria-controls="panel-sandbox" aria-selected="true">Maze builder</button>
+              <button class="seg-btn" id="tab-walkthrough" role="tab" aria-controls="panel-walkthrough" aria-selected="false">Walkthrough</button>
             </div>
-            <div class="ctrl-group" role="group" aria-label="Self-correction toggle" id="surp-toggle-group" title="Available on the U-Trap puzzle">
-              <span class="ctrl-label">Self-Correction</span>
-              <button class="seg-btn active-blue" id="btn-surp-on">On</button>
-              <button class="seg-btn" id="btn-surp-off">Off</button>
-            </div>
+            <span class="mode-badge" id="sandbox-model-badge" role="status">Loading the planner&hellip;</span>
           </div>
 
-          <div class="demo-grid">
-            <div class="arena-stage">
-              <svg id="arena-svg" class="arena-svg" viewBox="0 0 360 280" role="img" aria-label="Interactive 2D backward planning arena"></svg>
+          <!-- ==================== PANEL A: LIVE NEURAL SANDBOX ==================== -->
+          <div id="panel-sandbox" role="tabpanel" aria-labelledby="tab-sandbox">
+            <div class="figure-bar">
+              <div class="ctrl-group" role="group" aria-label="Sandbox presets">
+                <span class="ctrl-label">Preset</span>
+                <button class="seg-btn sb-preset active" data-preset="utrap">U-Trap</button>
+                <button class="seg-btn sb-preset" data-preset="slalom">Slalom</button>
+                <button class="seg-btn sb-preset" data-preset="fourrooms">Four Rooms</button>
+                <button class="seg-btn sb-preset" data-preset="clear">Empty</button>
+              </div>
+              <div class="ctrl-group" role="group" aria-label="Sandbox self-correction">
+                <span class="ctrl-label">Self-correction</span>
+                <button class="seg-btn active-blue" id="sb-surp-on">On</button>
+                <button class="seg-btn" id="sb-surp-off">Off</button>
+              </div>
+              <div class="ctrl-group" role="group" aria-label="Sandbox wall visibility to critic">
+                <span class="ctrl-label">Walls to planner</span>
+                <button class="seg-btn active" id="sb-vis-on">Visible</button>
+                <button class="seg-btn" id="sb-vis-off" title="Walls stay physically solid, but W_obs = 0 (critic sees no walls)">Invisible</button>
+              </div>
             </div>
 
-            <div class="demo-narrator">
-              <div>
-                <div id="demo-kicker" class="step-kicker">Step 1 of 6</div>
-                <h3 id="demo-title" class="step-title">Light up only the finish line</h3>
-                <p id="demo-body" class="step-body"></p>
+            <div class="demo-grid">
+              <div class="arena-stage" style="flex-direction: column;">
+                <svg id="sandbox-svg" class="sandbox-svg" viewBox="0 0 400 400" role="img" aria-label="Interactive BackLoop live neural sandbox: drag to draw walls, drag agent or goal, click wall to remove"></svg>
+                <div class="sandbox-hint">
+                  Drag to draw a wall. Tap to remove it. Move the dot or star.
+                </div>
               </div>
 
-              <div>
-                <div class="step-metrics">
-                  <div class="metric-item">
-                    Thinking passes
-                    <strong id="demo-loops">0</strong>
-                  </div>
-                  <div class="metric-item">
-                    Status
-                    <strong id="demo-status">Seeding goal</strong>
-                  </div>
+              <div class="demo-narrator">
+                <div aria-live="polite">
+                  <div id="sb-kicker" class="step-kicker">Ready</div>
+                  <h3 id="sb-title" class="step-title">Find a way to the star</h3>
+                  <p id="sb-body" class="step-body">
+                    The small dots are possible stops. Watch the teal wave spread backward
+                    from the star until it reaches the blue agent. A red ring marks a blocked move.
+                  </p>
                 </div>
 
+                <div>
+                  <div class="step-metrics">
+                    <div class="metric-item">
+                      Early-exit passes k*
+                      <strong id="sb-m-kstar">&mdash;</strong>
+                    </div>
+                    <div class="metric-item">
+                      Macro steps
+                      <strong id="sb-m-macros">0</strong>
+                    </div>
+                    <div class="metric-item">
+                      Wall bumps (+Surp)
+                      <strong id="sb-m-bumps">0</strong>
+                    </div>
+                    <div class="metric-item">
+                      Critic eval (browser)
+                      <strong id="sb-m-ms">&mdash;</strong>
+                    </div>
+                  </div>
+                </div>
                 <div class="step-controls">
-                  <div style="display:flex; gap:0.35rem;">
-                    <button class="seg-btn" id="btn-play">Pause</button>
-                    <button class="seg-btn" id="btn-step">Next step</button>
-                    <button class="seg-btn" id="btn-reset">Reset</button>
-                  </div>
-                  <span id="demo-counter" style="font-family:var(--font-mono); font-size:0.76rem; color:var(--ink-muted);">1 / 6</span>
+                  <button class="seg-btn active-blue" id="sb-btn-run">Run BackLoop</button>
+                  <button class="seg-btn" id="sb-btn-step">Step once</button>
+                  <button class="seg-btn" id="sb-btn-reset">Reset agent</button>
+                  <button class="seg-btn" id="sb-btn-undo" title="Remove last drawn wall">Undo wall</button>
                 </div>
               </div>
             </div>
+
+            <div class="figure-caption">
+              <strong>How it works.</strong> Your browser computes each edge probability
+              <code>E_theta(s_i, s_j | W_obs)</code> from the
+              exact factorized JAX MLP weights trained strictly on 1-step local snippets (24,000
+              snippets, 97.5% held-out 1-step accuracy, zero multi-hop trajectories), paired with
+              exact continuous AABB collision physics and Algorithm 1&rsquo;s backward Bellman loop.
+            </div>
           </div>
 
-          <div class="figure-caption">
-            <strong>Why nothing outside the goal lights up at step 0:</strong>
-            If we gave the whole room a smooth "closer to the finish is better" gradient, the agent
-            inside the U-Trap would keep walking straight into the back wall. Starting strictly at
-            zero everywhere except the finish guarantees that value only arrives along genuinely
-            reachable paths. See Algorithm 1 in the <a href="./backloop_paper.pdf" target="_blank" rel="noopener">paper</a> for exact equations.
+          <!-- ==================== PANEL B: GUIDED WALKTHROUGH ==================== -->
+          <div id="panel-walkthrough" role="tabpanel" aria-labelledby="tab-walkthrough" class="hidden-panel">
+            <div class="figure-bar">
+              <div class="ctrl-group" role="group" aria-label="Puzzle selector">
+                <span class="ctrl-label">Puzzle</span>
+                <button class="seg-btn puzzle-btn" data-puzzle="open">Open Room</button>
+                <button class="seg-btn puzzle-btn active" data-puzzle="utrap">U-Trap</button>
+                <button class="seg-btn puzzle-btn" data-puzzle="door">Blocked Door</button>
+              </div>
+              <div class="ctrl-group" role="group" aria-label="Self-correction toggle" id="surp-toggle-group" title="Available on the U-Trap puzzle">
+                <span class="ctrl-label">Self-Correction</span>
+                <button class="seg-btn active-blue" id="btn-surp-on">On</button>
+                <button class="seg-btn" id="btn-surp-off">Off</button>
+              </div>
+            </div>
+
+            <div class="demo-grid">
+              <div class="arena-stage">
+                <svg id="arena-svg" class="arena-svg" viewBox="0 0 360 280" role="img" aria-label="Interactive 2D backward planning arena"></svg>
+              </div>
+
+              <div class="demo-narrator">
+                <div>
+                  <div id="demo-kicker" class="step-kicker">Step 1 of 6</div>
+                  <h3 id="demo-title" class="step-title">Light up only the finish line</h3>
+                  <p id="demo-body" class="step-body"></p>
+                </div>
+
+                <div>
+                  <div class="step-metrics">
+                    <div class="metric-item">
+                      Thinking passes
+                      <strong id="demo-loops">0</strong>
+                    </div>
+                    <div class="metric-item">
+                      Status
+                      <strong id="demo-status">Seeding goal</strong>
+                    </div>
+                  </div>
+
+                  <div class="step-controls">
+                    <div style="display:flex; gap:0.35rem;">
+                      <button class="seg-btn" id="btn-play">Pause</button>
+                      <button class="seg-btn" id="btn-step">Next step</button>
+                      <button class="seg-btn" id="btn-reset">Reset</button>
+                    </div>
+                    <span id="demo-counter" style="font-family:var(--font-mono); font-size:0.76rem; color:var(--ink-muted);">1 / 6</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="figure-caption">
+              <strong>Why nothing outside the goal lights up at step 0:</strong>
+              If we gave the whole room a smooth "closer to the finish is better" gradient, the agent
+              inside the U-Trap would keep walking straight into the back wall. Starting strictly at
+              zero everywhere except the finish guarantees that value only arrives along genuinely
+              reachable paths. See Algorithm 1 in the <a href="./backloop_paper.pdf" target="_blank" rel="noopener">paper</a> for exact equations.
+            </div>
           </div>
         </div>
       </div>
@@ -349,8 +313,8 @@
     <!-- ==================== THE 6 PUZZLES ==================== -->
     <section class="essay-section" id="puzzles">
       <div class="prose-col">
-        <div class="section-kicker">Test Suite</div>
-        <h2 class="section-heading">Six Unseen Continuous Puzzles</h2>
+        <div class="section-kicker">Tasks</div>
+        <h2 class="section-heading">Six unfamiliar puzzles</h2>
         <p>
           Every model is trained once on random 1-step snippets, then tested across newly generated
           random room layouts it has never seen. Straight-line pursuit solves the open room cleanly,
@@ -366,8 +330,8 @@
     <!-- ==================== RESULTS ==================== -->
     <section class="essay-section" id="results">
       <div class="prose-col">
-        <div class="section-kicker">Verified Results</div>
-        <h2 class="section-heading">How Much Does Backward Stitching Help?</h2>
+        <div class="section-kicker">Results</div>
+        <h2 class="section-heading">How much does backward planning help?</h2>
         <p id="results-lead">
           Evaluated across unseen randomized worlds and independent training seeds (all learned
           models share the exact same strictly 1-step dataset). Use the tabs below to inspect the
@@ -429,8 +393,8 @@
     <!-- ==================== BEYOND KNOWN MAPS: OOD & INVISIBLE WALLS ==================== -->
     <section class="essay-section" id="beyond">
       <div class="prose-col">
-        <div class="section-kicker">Beyond Known Maps</div>
-        <h2 class="section-heading">Unseen Maze Shapes &amp; Invisible Walls</h2>
+        <div class="section-kicker">Generalization</div>
+        <h2 class="section-heading">New maze shapes and invisible walls</h2>
         <p>
           Two natural skeptical questions arise for any continuous planner: <em>did it just memorize
           the six maze templates</em>, and <em>why not just run a classical shortest-path planner on
@@ -474,8 +438,8 @@
     <!-- ==================== QUICKSTART & BIBTEX ==================== -->
     <section class="essay-section" id="code">
       <div class="prose-col">
-        <div class="section-kicker">Open-Source Code</div>
-        <h2 class="section-heading">Run It in 15 Seconds on CPU</h2>
+        <div class="section-kicker">Reproduce</div>
+        <h2 class="section-heading">Run BackLoop on a CPU</h2>
         <p>
           The entire codebase is pure JAX and NumPy with zero external datasets or pretrained
           checkpoints. The quickstart trains from scratch on 1-step snippets and solves unseen
@@ -508,16 +472,619 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
     </section>
   </main>
 
-  <footer>
-    <div class="prose-col">
-      <span>BackLoop &middot; Cole Clifford (2026) &middot; MIT License</span>
-      <span><a href="./backloop_paper.pdf" target="_blank" rel="noopener">Paper (PDF)</a> &middot; <a href="https://github.com/ColeClifford/BackLoop" target="_blank" rel="noopener">GitHub</a></span>
-    </div>
+  <footer class="paper-footer wrap">
+    <a href="https://coleclifford.cc/">Cole Clifford</a>
+    <span>BackLoop · 2026</span>
+    <a href="#top">Back to top</a>
   </footer>
 
+  <script src="./js/backloop_sandbox.js"></script>
   <script>
     /* =====================================================================
-       1. Interactive 2D Spatial Maze Demo (ELI5)
+       0. Live Neural Sandbox (Draw Walls + Real 47K JAX Critic E_theta)
+       ===================================================================== */
+    (function initLiveSandbox() {
+      const eng = window.BackLoopEngine;
+      if (!eng) return;
+
+      const PAD = 16;
+      const SIZE = 400;
+      const INNER = SIZE - 2 * PAD; // 368px -> [-1, 1]
+
+      const w2sX = (x) => PAD + ((x + 1) * 0.5) * INNER;
+      const w2sY = (y) => PAD + ((1 - y) * 0.5) * INNER;
+      const s2wX = (sx) => Math.max(-0.96, Math.min(0.96, ((sx - PAD) / INNER) * 2 - 1));
+      const s2wY = (sy) => Math.max(-0.96, Math.min(0.96, 1 - ((sy - PAD) / INNER) * 2));
+
+      const PRESETS = {
+        utrap: {
+          walls: [
+            [0.12, 0.0, 0.065, 0.425, 1.0],
+            [-0.13, 0.36, 0.25, 0.065, 1.0],
+            [-0.13, -0.36, 0.25, 0.065, 1.0],
+          ],
+          start: [-0.12, 0.0],
+          goal: [0.58, 0.0],
+        },
+        slalom: {
+          walls: [
+            [-0.28, -0.29, 0.065, 0.71, 1.0],
+            [0.28, 0.29, 0.065, 0.71, 1.0],
+          ],
+          start: [-0.68, -0.55],
+          goal: [0.68, 0.55],
+        },
+        fourrooms: {
+          walls: [
+            [0.0, -0.83, 0.055, 0.17, 1.0],
+            [0.0, 0.0, 0.055, 0.34, 1.0],
+            [0.0, 0.83, 0.055, 0.17, 1.0],
+            [-0.83, 0.0, 0.17, 0.055, 1.0],
+            [0.0, 0.0, 0.34, 0.055, 1.0],
+            [0.83, 0.0, 0.17, 0.055, 1.0],
+          ],
+          start: [-0.55, -0.55],
+          goal: [0.55, 0.55],
+        },
+        clear: {
+          walls: [],
+          start: [-0.60, 0.0],
+          goal: [0.60, 0.0],
+        },
+      };
+
+      let model = null;
+      let walls = PRESETS.utrap.walls.map((w) => w.slice());
+      let startXY = PRESETS.utrap.start.slice();
+      let goalXY = PRESETS.utrap.goal.slice();
+      let agentState = [startXY[0], startXY[1], 0, 0, 0];
+      let useSurp = true;
+      let wallsVisible = true;
+      let running = false;
+      let runToken = 0;
+
+      let macroCount = 0;
+      let bumpCount = 0;
+      let failedEdges = [];
+      let trail = [[startXY[0], startXY[1]]];
+      let lastNodes = [];
+      let activeVals = null;
+      let lastPlannedPath = [];
+      let lastSubgoal = null;
+      let lastBumpFlash = null;
+
+      // Pointer drag state: "draw" | "start" | "goal" | null
+      let dragMode = null;
+      let dragOrigin = null;
+      let dragCurrent = null;
+      let dragWallCandidate = null;
+
+      const svg = document.getElementById("sandbox-svg");
+      const badgeEl = document.getElementById("sandbox-model-badge");
+      const kickerEl = document.getElementById("sb-kicker");
+      const titleEl = document.getElementById("sb-title");
+      const bodyEl = document.getElementById("sb-body");
+      const mKstar = document.getElementById("sb-m-kstar");
+      const mMacros = document.getElementById("sb-m-macros");
+      const mBumps = document.getElementById("sb-m-bumps");
+      const mMs = document.getElementById("sb-m-ms");
+      const btnRun = document.getElementById("sb-btn-run");
+      const btnStep = document.getElementById("sb-btn-step");
+      const btnReset = document.getElementById("sb-btn-reset");
+      const btnUndo = document.getElementById("sb-btn-undo");
+
+      function starPts(cx, cy, rOuter, rInner) {
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI / 2 + i * (Math.PI / 5);
+          const r = i % 2 === 0 ? rOuter : rInner;
+          pts.push(`${(cx + r * Math.cos(ang)).toFixed(1)},${(cy + r * Math.sin(ang)).toFixed(1)}`);
+        }
+        return pts.join(" ");
+      }
+
+      function setNarration(kicker, kickerClass, title, body) {
+        kickerEl.textContent = kicker;
+        kickerEl.className = "step-kicker" + (kickerClass ? " " + kickerClass : "");
+        titleEl.textContent = title;
+        bodyEl.textContent = body;
+      }
+
+      function updateMetrics(kstarStr, msStr) {
+        if (kstarStr !== undefined) mKstar.textContent = kstarStr;
+        mMacros.textContent = String(macroCount);
+        mBumps.textContent = String(bumpCount);
+        if (msStr !== undefined) mMs.textContent = msStr;
+      }
+
+      function stopRun() {
+        running = false;
+        runToken++;
+        btnRun.textContent = "Run BackLoop";
+        btnRun.className = "seg-btn active-blue";
+      }
+
+      function resetAgent(keepNarration = false) {
+        stopRun();
+        agentState = [startXY[0], startXY[1], 0, 0, 0];
+        macroCount = 0;
+        bumpCount = 0;
+        failedEdges = [];
+        trail = [[startXY[0], startXY[1]]];
+        lastNodes = [];
+        activeVals = null;
+        lastPlannedPath = [];
+        lastSubgoal = null;
+        lastBumpFlash = null;
+        updateMetrics("—", "—");
+        if (!keepNarration) {
+          setNarration(
+            "Ready",
+            "",
+            wallsVisible ? "Find a way to the star" : "The planner can’t see the walls",
+            wallsVisible
+              ? "Click and drag to sketch walls, click any wall to remove it, or press Run BackLoop to watch the live neural critic solve your layout."
+              : "Your walls are hidden from the neural critic (dashed outlines), but still physically solid. Press Run BackLoop to watch +Surp discover and route around them online."
+          );
+        }
+        renderSandbox();
+      }
+
+      function renderSandbox() {
+        let h = `
+          <defs>
+            <pattern id="sb-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#8C877C" stroke-width="1.4" stroke-opacity="0.45" />
+            </pattern>
+            <marker id="sb-arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#C94A1A" />
+            </marker>
+          </defs>
+          <rect x="${PAD}" y="${PAD}" width="${INNER}" height="${INNER}" rx="4" fill="#FCFBFA" stroke="#CCC9BE" stroke-width="1.3" />
+        `;
+
+        // Subtle coordinate gridlines
+        for (let g = -0.5; g <= 0.5; g += 0.5) {
+          const gx = w2sX(g), gy = w2sY(g);
+          h += `<line x1="${gx}" y1="${PAD}" x2="${gx}" y2="${PAD + INNER}" stroke="#ECEAE2" stroke-width="0.9" />`;
+          h += `<line x1="${PAD}" y1="${gy}" x2="${PAD + INNER}" y2="${gy}" stroke="#ECEAE2" stroke-width="0.9" />`;
+        }
+
+        // Local truncated goal cloud ring (2.2 * sigma_g)
+        const gsx = w2sX(goalXY[0]), gsy = w2sY(goalXY[1]);
+        const truncRpx = (2.2 * 0.14 * 0.5) * INNER;
+        h += `<circle cx="${gsx.toFixed(1)}" cy="${gsy.toFixed(1)}" r="${truncRpx.toFixed(1)}" fill="#D98A00" fill-opacity="0.11" stroke="#D98A00" stroke-width="1.2" stroke-dasharray="4 3" />`;
+
+        // Drawn walls (solid when visible to critic; hatched dashed outline when invisible W_obs=0)
+        walls.forEach((w, idx) => {
+          const x0 = w2sX(w[0] - w[2]);
+          const y0 = w2sY(w[1] + w[3]);
+          const rw = (w[2] * 2) * (INNER * 0.5);
+          const rh = (w[3] * 2) * (INNER * 0.5);
+          if (wallsVisible) {
+            h += `<rect class="sandbox-wall" data-wall-idx="${idx}" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" rx="2" fill="#24272E" />`;
+          } else {
+            h += `<rect class="sandbox-wall" data-wall-idx="${idx}" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" rx="2" fill="url(#sb-hatch)" stroke="#737373" stroke-width="1.4" stroke-dasharray="5 3" />`;
+          }
+        });
+
+        // Rubber-band preview while user is dragging a new wall
+        if (dragMode === "draw" && dragWallCandidate) {
+          const w = dragWallCandidate;
+          const x0 = w2sX(w[0] - w[2]);
+          const y0 = w2sY(w[1] + w[3]);
+          const rw = (w[2] * 2) * (INNER * 0.5);
+          const rh = (w[3] * 2) * (INNER * 0.5);
+          h += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" rx="2" fill="#0066A6" fill-opacity="0.18" stroke="#0066A6" stroke-width="1.4" stroke-dasharray="4 3" />`;
+        }
+
+        // Active +Surp Gaussian inhibition halos around bumped wall edges
+        failedEdges.forEach((fe) => {
+          const mx = w2sX(0.5 * (fe.src[0] + fe.dst[0]));
+          const my = w2sY(0.5 * (fe.src[1] + fe.dst[1]));
+          const rPx = (0.18 * 0.5) * INNER;
+          h += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${rPx.toFixed(1)}" fill="#C94A1A" fill-opacity="0.13" stroke="#C94A1A" stroke-width="1" stroke-dasharray="2.5 2.5" stroke-opacity="0.6" />`;
+          h += `<line x1="${w2sX(fe.src[0]).toFixed(1)}" y1="${w2sY(fe.src[1]).toFixed(1)}" x2="${w2sX(fe.dst[0]).toFixed(1)}" y2="${w2sY(fe.dst[1]).toFixed(1)}" stroke="#C94A1A" stroke-width="1.4" stroke-dasharray="3 3" stroke-opacity="0.55" />`;
+          h += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="5.5" fill="#FFFFFF" stroke="#C94A1A" stroke-width="1.2" />`;
+          h += `<line x1="${(mx - 2.6).toFixed(1)}" y1="${(my - 2.6).toFixed(1)}" x2="${(mx + 2.6).toFixed(1)}" y2="${(my + 2.6).toFixed(1)}" stroke="#C94A1A" stroke-width="1.4" stroke-linecap="round" />`;
+          h += `<line x1="${(mx + 2.6).toFixed(1)}" y1="${(my - 2.6).toFixed(1)}" x2="${(mx - 2.6).toFixed(1)}" y2="${(my + 2.6).toFixed(1)}" stroke="#C94A1A" stroke-width="1.4" stroke-linecap="round" />`;
+        });
+
+        // Continuous candidate waypoint cloud colored by real backward wave V^(k)
+        if (lastNodes.length > 0) {
+          for (let i = 1; i < lastNodes.length; i++) {
+            const nx = w2sX(lastNodes[i][0]);
+            const ny = w2sY(lastNodes[i][1]);
+            const v = activeVals ? activeVals[i] : 0;
+            if (v > 0.02) {
+              const rGlow = 5 + 10 * v;
+              h += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="${rGlow.toFixed(1)}" fill="#0F8A6B" fill-opacity="${(0.08 + 0.16 * v).toFixed(2)}" />`;
+              h += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="4.0" fill="${v > 0.72 ? "#0066A6" : "#0F8A6B"}" fill-opacity="${(0.45 + 0.55 * v).toFixed(2)}" stroke="#FFFFFF" stroke-width="0.9" />`;
+            } else {
+              h += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="3.0" fill="#D5D2C8" stroke="#FFFFFF" stroke-width="0.7" />`;
+            }
+          }
+        }
+
+        // Planned backward-stitched preview path
+        if (lastPlannedPath.length > 1) {
+          const pts = lastPlannedPath.map((p) => `${w2sX(p[0]).toFixed(1)},${w2sY(p[1]).toFixed(1)}`).join(" ");
+          h += `<polyline points="${pts}" fill="none" stroke="#0F8A6B" stroke-width="2.2" stroke-dasharray="5 3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.78" />`;
+        }
+
+        // Executed continuous agent trajectory trail
+        if (trail.length > 1) {
+          const pts = trail.map((p) => `${w2sX(p[0]).toFixed(1)},${w2sY(p[1]).toFixed(1)}`).join(" ");
+          h += `<polyline points="${pts}" fill="none" stroke="#0066A6" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" />`;
+        }
+
+        // Subtle target ring for active 1-hop subgoal
+        if (lastSubgoal) {
+          h += `<circle cx="${w2sX(lastSubgoal[0]).toFixed(1)}" cy="${w2sY(lastSubgoal[1]).toFixed(1)}" r="6.5" fill="none" stroke="#0F8A6B" stroke-width="1.6" />`;
+        }
+
+        // Ghost start marker once agent moves
+        if (trail.length > 1) {
+          h += `<circle cx="${w2sX(startXY[0]).toFixed(1)}" cy="${w2sY(startXY[1]).toFixed(1)}" r="5" fill="none" stroke="#0066A6" stroke-width="1.3" stroke-dasharray="2 2" opacity="0.6" />`;
+        }
+
+        // Goal star handle (draggable)
+        h += `<g class="sandbox-handle" data-handle="goal">`;
+        h += `<circle cx="${gsx.toFixed(1)}" cy="${gsy.toFixed(1)}" r="15" fill="transparent" />`;
+        h += `<polygon points="${starPts(gsx, gsy, 11.5, 5.0)}" fill="#D98A00" stroke="#6E4400" stroke-width="1.1" />`;
+        h += `</g>`;
+
+        // Agent dot handle (draggable)
+        const asx = w2sX(agentState[0]), asy = w2sY(agentState[1]);
+        h += `<g class="sandbox-handle" data-handle="start">`;
+        h += `<circle cx="${asx.toFixed(1)}" cy="${asy.toFixed(1)}" r="14" fill="transparent" />`;
+        h += `<circle cx="${asx.toFixed(1)}" cy="${asy.toFixed(1)}" r="8.5" fill="#0066A6" stroke="#FFFFFF" stroke-width="2.2" />`;
+        h += `</g>`;
+
+        svg.innerHTML = h;
+      }
+
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      async function executeOneMacro(token) {
+        if (!model) return "not_ready";
+        if (Math.hypot(agentState[0] - goalXY[0], agentState[1] - goalXY[1]) <= eng.GOAL_RADIUS) {
+          return "solved";
+        }
+        const obsWalls = wallsVisible ? walls : [];
+        const nodes = eng.buildContinuousCloud(agentState, goalXY, obsWalls, 137 + macroCount * 53);
+        const res = eng.runBackwardWave(
+          model,
+          nodes,
+          agentState,
+          goalXY,
+          obsWalls,
+          useSurp ? failedEdges : []
+        );
+        lastNodes = nodes;
+        lastPlannedPath = res.plannedPath;
+        lastSubgoal = res.subgoal;
+        updateMetrics(`${res.loopsUsed}`, `${res.elapsedMs.toFixed(0)} ms`);
+
+        // Animate the real backward wave V^(0) -> V^(k*) pass by pass!
+        const hist = res.history;
+        const passDelay = Math.max(45, Math.min(115, Math.floor(320 / Math.max(1, hist.length))));
+        for (let k = 0; k < hist.length; k++) {
+          if (token !== runToken) return "stopped";
+          activeVals = hist[k];
+          renderSandbox();
+          await sleep(passDelay);
+        }
+
+        // Execute real System-1 local motor macro against TRUE solid walls
+        const prevState = agentState.slice();
+        const { nextState, trail: microTrail } = eng.runSys1Macro(prevState, res.subgoal, walls);
+        for (let m = 1; m < microTrail.length; m++) {
+          if (token !== runToken) return "stopped";
+          agentState = [microTrail[m][0], microTrail[m][1], 0, 0, 0];
+          trail.push(microTrail[m]);
+          renderSandbox();
+          await sleep(28);
+        }
+        agentState = nextState;
+        macroCount++;
+
+        const stalled = eng.detectStall(prevState, res.subgoal, nextState);
+        if (stalled) {
+          bumpCount++;
+          if (useSurp) {
+            failedEdges.push({ src: prevState.slice(), dst: res.subgoal.slice() });
+            setNarration(
+              `Macro ${macroCount} · Wall bump → +Surp #${failedEdges.length}`,
+              "warn",
+              "Blocked! Suppressing edge neighborhood online",
+              `The local motor controller stalled against a wall. BackLoop dropped continuous +Surp halo #${failedEdges.length} (zero retraining) and will replan around it.`
+            );
+          } else {
+            setNarration(
+              `Macro ${macroCount} · Stalled (+Surp OFF)`,
+              "warn",
+              "Stuck without self-correction",
+              "Self-correction (+Surp) is turned off, so the critic keeps trusting the same blocked edge. Toggle +Surp ON to let it reroute."
+            );
+          }
+        } else {
+          setNarration(
+            `Macro ${macroCount} · Early exit k* = ${res.loopsUsed}`,
+            "",
+            `Wave connected in ${res.loopsUsed} backward ${res.loopsUsed === 1 ? "pass" : "passes"}`,
+            `Evaluated ${res.evalEdges} local 1-step edges in ${res.elapsedMs.toFixed(0)} ms using real JAX critic weights, then stepped 1 hop along the stitched detour.`
+          );
+        }
+
+        updateMetrics(`${res.loopsUsed}`, `${res.elapsedMs.toFixed(0)} ms`);
+        renderSandbox();
+
+        if (Math.hypot(agentState[0] - goalXY[0], agentState[1] - goalXY[1]) <= eng.GOAL_RADIUS) {
+          setNarration(
+            `Solved in ${macroCount} macros`,
+            "ok",
+            wallsVisible ? "Goal reached!" : "Invisible maze solved!",
+            `Reached the finish in ${macroCount} macro steps with ${bumpCount} wall ${bumpCount === 1 ? "bump" : "bumps"} — zero multi-hop training data and zero retraining.`
+          );
+          return "solved";
+        }
+        return stalled ? "stalled" : "ok";
+      }
+
+      async function runLoop() {
+        if (!model) return;
+        if (running) {
+          stopRun();
+          return;
+        }
+        if (Math.hypot(agentState[0] - goalXY[0], agentState[1] - goalXY[1]) <= eng.GOAL_RADIUS) {
+          resetAgent(true);
+        }
+        running = true;
+        const myToken = ++runToken;
+        btnRun.textContent = "Pause";
+        btnRun.className = "seg-btn active-vermilion";
+
+        const maxBudget = wallsVisible ? 20 : 28;
+        while (running && myToken === runToken && macroCount < maxBudget) {
+          const status = await executeOneMacro(myToken);
+          if (status === "solved" || status === "stopped") break;
+          await sleep(80);
+        }
+        if (myToken === runToken) {
+          if (macroCount >= maxBudget && Math.hypot(agentState[0] - goalXY[0], agentState[1] - goalXY[1]) > eng.GOAL_RADIUS) {
+            setNarration(
+              `Budget reached (${maxBudget} macros)`,
+              "warn",
+              "Maze not solved within macro budget",
+              "Nice trap! Either the path is completely sealed, +Surp is off, or it needs a wider gap (agent radius 0.04). Click any wall to open a passage or press Reset."
+            );
+          }
+          stopRun();
+        }
+      }
+
+      // --- Pointer interaction (draw walls, click wall to remove, drag start/goal) ---
+      function svgPoint(ev) {
+        const rect = svg.getBoundingClientRect();
+        const sx = ((ev.clientX - rect.left) / rect.width) * SIZE;
+        const sy = ((ev.clientY - rect.top) / rect.height) * SIZE;
+        return [s2wX(sx), s2wY(sy)];
+      }
+
+      function makeWallFromDrag(p0, p1) {
+        let x0 = Math.min(p0[0], p1[0]), x1 = Math.max(p0[0], p1[0]);
+        let y0 = Math.min(p0[1], p1[1]), y1 = Math.max(p0[1], p1[1]);
+        const cx = 0.5 * (x0 + x1);
+        const cy = 0.5 * (y0 + y1);
+        const hx = Math.max(0.055, 0.5 * (x1 - x0));
+        const hy = Math.max(0.055, 0.5 * (y1 - y0));
+        return [cx, cy, Math.min(hx, 0.85), Math.min(hy, 0.85), 1.0];
+      }
+
+      svg.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        svg.setPointerCapture(ev.pointerId);
+        const [wx, wy] = svgPoint(ev);
+        const handle = ev.target.closest && ev.target.closest("[data-handle]");
+        if (handle) {
+          stopRun();
+          dragMode = handle.dataset.handle;
+          return;
+        }
+        const wallEl = ev.target.closest && ev.target.closest("[data-wall-idx]");
+        if (wallEl) {
+          dragMode = "maybe-delete";
+          dragOrigin = [wx, wy, parseInt(wallEl.dataset.wallIdx, 10)];
+          return;
+        }
+        stopRun();
+        dragMode = "draw";
+        dragOrigin = [wx, wy];
+        dragCurrent = [wx, wy];
+        dragWallCandidate = null;
+      });
+
+      svg.addEventListener("pointermove", (ev) => {
+        if (!dragMode) return;
+        const [wx, wy] = svgPoint(ev);
+        if (dragMode === "start") {
+          const cx = Math.max(-0.90, Math.min(0.90, wx));
+          const cy = Math.max(-0.90, Math.min(0.90, wy));
+          if (!eng.isInCollision(cx, cy, walls, eng.AGENT_RADIUS + 0.01)) {
+            startXY = [cx, cy];
+            agentState = [cx, cy, 0, 0, 0];
+            trail = [[cx, cy]];
+            lastNodes = [];
+            lastPlannedPath = [];
+            renderSandbox();
+          }
+        } else if (dragMode === "goal") {
+          const cx = Math.max(-0.90, Math.min(0.90, wx));
+          const cy = Math.max(-0.90, Math.min(0.90, wy));
+          if (!eng.isInCollision(cx, cy, walls, eng.AGENT_RADIUS + 0.01)) {
+            goalXY = [cx, cy];
+            lastNodes = [];
+            lastPlannedPath = [];
+            renderSandbox();
+          }
+        } else if (dragMode === "draw") {
+          dragCurrent = [wx, wy];
+          if (Math.hypot(wx - dragOrigin[0], wy - dragOrigin[1]) > 0.05) {
+            dragWallCandidate = makeWallFromDrag(dragOrigin, dragCurrent);
+          } else {
+            dragWallCandidate = null;
+          }
+          renderSandbox();
+        }
+      });
+
+      svg.addEventListener("pointerup", (ev) => {
+        if (!dragMode) return;
+        const [wx, wy] = svgPoint(ev);
+        if (dragMode === "maybe-delete") {
+          if (Math.hypot(wx - dragOrigin[0], wy - dragOrigin[1]) < 0.06) {
+            walls.splice(dragOrigin[2], 1);
+            resetAgent();
+          }
+        } else if (dragMode === "draw" && dragWallCandidate) {
+          // Ensure wall does not cover start or goal directly
+          const testWalls = walls.concat([dragWallCandidate]);
+          if (
+            !eng.isInCollision(startXY[0], startXY[1], [dragWallCandidate], eng.AGENT_RADIUS + 0.01) &&
+            !eng.isInCollision(goalXY[0], goalXY[1], [dragWallCandidate], eng.AGENT_RADIUS + 0.01)
+          ) {
+            walls = testWalls;
+            document.querySelectorAll(".sb-preset").forEach((b) => b.classList.remove("active"));
+            resetAgent();
+          }
+        }
+        dragMode = null;
+        dragOrigin = null;
+        dragCurrent = null;
+        dragWallCandidate = null;
+        renderSandbox();
+      });
+
+      svg.addEventListener("pointercancel", () => {
+        dragMode = dragOrigin = dragCurrent = dragWallCandidate = null;
+        renderSandbox();
+      });
+
+      // --- UI Button Wiring ---
+      document.querySelectorAll(".sb-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.preset;
+          const p = PRESETS[key];
+          if (!p) return;
+          document.querySelectorAll(".sb-preset").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          walls = p.walls.map((w) => w.slice());
+          startXY = p.start.slice();
+          goalXY = p.goal.slice();
+          resetAgent();
+        });
+      });
+
+      document.getElementById("sb-surp-on").addEventListener("click", () => {
+        useSurp = true;
+        document.getElementById("sb-surp-on").className = "seg-btn active-blue";
+        document.getElementById("sb-surp-off").className = "seg-btn";
+      });
+      document.getElementById("sb-surp-off").addEventListener("click", () => {
+        useSurp = false;
+        document.getElementById("sb-surp-on").className = "seg-btn";
+        document.getElementById("sb-surp-off").className = "seg-btn active-vermilion";
+      });
+
+      document.getElementById("sb-vis-on").addEventListener("click", () => {
+        wallsVisible = true;
+        document.getElementById("sb-vis-on").className = "seg-btn active";
+        document.getElementById("sb-vis-off").className = "seg-btn";
+        resetAgent();
+      });
+      document.getElementById("sb-vis-off").addEventListener("click", () => {
+        wallsVisible = false;
+        document.getElementById("sb-vis-on").className = "seg-btn";
+        document.getElementById("sb-vis-off").className = "seg-btn active-vermilion";
+        resetAgent();
+      });
+
+      btnRun.addEventListener("click", runLoop);
+      btnStep.addEventListener("click", async () => {
+        if (!model) return;
+        stopRun();
+        const myToken = ++runToken;
+        await executeOneMacro(myToken);
+      });
+      btnReset.addEventListener("click", () => resetAgent());
+      btnUndo.addEventListener("click", () => {
+        if (walls.length > 0) {
+          walls.pop();
+          resetAgent();
+        }
+      });
+
+      // Tab switcher (Live Sandbox <-> Guided Walkthrough)
+      const tabSb = document.getElementById("tab-sandbox");
+      const tabWk = document.getElementById("tab-walkthrough");
+      const panelSb = document.getElementById("panel-sandbox");
+      const panelWk = document.getElementById("panel-walkthrough");
+
+      tabSb.addEventListener("click", () => {
+        tabSb.className = "seg-btn active-blue";
+        tabWk.className = "seg-btn";
+        tabSb.setAttribute("aria-selected", "true");
+        tabWk.setAttribute("aria-selected", "false");
+        panelSb.classList.remove("hidden-panel");
+        panelWk.classList.add("hidden-panel");
+      });
+      tabWk.addEventListener("click", () => {
+        stopRun();
+        tabWk.className = "seg-btn active-blue";
+        tabSb.className = "seg-btn";
+        tabWk.setAttribute("aria-selected", "true");
+        tabSb.setAttribute("aria-selected", "false");
+        panelWk.classList.remove("hidden-panel");
+        panelSb.classList.add("hidden-panel");
+      });
+
+      document.querySelector('a[href="#maze"]').addEventListener("click", () => tabSb.click());
+
+      // Load real trained JAX float16 weights (~127 KB raw / ~85 KB gzipped)
+      btnRun.disabled = true;
+      btnStep.disabled = true;
+      renderSandbox();
+      fetch("./data/critic_weights.json")
+        .then((r) => {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then((payload) => {
+          model = eng.loadCriticModel(payload);
+          btnRun.disabled = false;
+          btnStep.disabled = false;
+          const nParams = (payload.meta.param_count || 47746).toLocaleString();
+          const accPct = (payload.meta.val_1step_acc * 100).toFixed(1);
+          badgeEl.classList.add("loaded");
+          badgeEl.textContent = `${nParams} parameters · ${accPct}% one-step accuracy`;
+          renderSandbox();
+        })
+        .catch((err) => {
+          badgeEl.textContent = "The planner could not load. The walkthrough is still available.";
+          setNarration(
+            "Planner unavailable",
+            "warn",
+            "Couldn’t load the trained weights",
+            "Reload this page or try the walkthrough. For a local copy, serve the website directory over HTTP."
+          );
+          console.warn("Failed to load critic_weights.json:", err);
+        });
+    })();
+
+    /* =====================================================================
+       1. Interactive 2D Spatial Maze Demo (Guided Walkthrough)
        ===================================================================== */
     const C = {
       blue: "#0066A6",
