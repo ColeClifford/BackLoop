@@ -44,7 +44,7 @@ figures = [
 ]
 
 [project.urls]
-Homepage = "https://coleclifford.github.io/BackLoop/"
+Homepage = "https://coleclifford.cc/BackLoop/"
 Repository = "https://github.com/ColeClifford/BackLoop"
 
 [tool.setuptools.packages.find]

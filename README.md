@@ -6,7 +6,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
 [![JAX](https://img.shields.io/badge/backend-JAX%20%2B%20NumPy-orange.svg)](pyproject.toml)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
-[![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-009E73.svg)](https://coleclifford.github.io/BackLoop/)
+[![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-009E73.svg)](https://coleclifford.cc/BackLoop/)
 
 Most learned planners have to train on multi-step trajectories as long as the hardest test-time puzzle. **BackLoop** trains strictly on **single short 1-step moves** (zero multi-hop demonstrations, zero shortest-path oracles), then solves unseen 4-to-6-hop mazes, 4D crate-pushing puzzles, **brand-new OOD maze topologies**, and **unmapped invisible barriers** by rippling value backward from a local goal cloud and suppressing stalled transitions online (`+Surp`).
 
