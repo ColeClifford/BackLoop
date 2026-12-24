@@ -3,42 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching</title>
-  <meta
-    name="description"
-    content="BackLoop trains strictly on single short steps—zero multi-step demonstrations—and solves tricky mazes and crate-pushing puzzles by rippling a signal backward from the goal and crossing out hallucinated shortcuts in one bump."
-  />
-
-  <!-- Open Graph / Slack / Discord / iMessage Calling Card -->
-  <meta property="og:title" content="BackLoop: Multi-Hop Planning from 1-Step Local Moves" />
-  <meta
-    property="og:description"
-    content="Trains strictly on single short moves (zero multi-hop demos), then solves unseen mazes, crate-pushing puzzles, and invisible barriers by rippling value backward from the goal and suppressing ghost shortcuts online."
-  />
-  <meta property="og:type" content="website" />
+  <title>BackLoop — Neural Planning from One-Step Moves | Cole Clifford</title>
+  <meta name="description" content="BackLoop learns from single moves and plans backward from a goal. Draw a maze, run the neural planner in your browser and read Cole Clifford’s paper." />
+  <meta name="author" content="Cole Clifford" />
+  <link rel="canonical" href="https://coleclifford.cc/BackLoop/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Cole Clifford" />
+  <meta property="og:title" content="BackLoop — Neural Planning from One-Step Moves | Cole Clifford" />
+  <meta property="og:description" content="BackLoop learns from single moves and plans backward from a goal. Draw a maze, run the neural planner in your browser and read Cole Clifford’s paper." />
   <meta property="og:url" content="https://coleclifford.cc/BackLoop/" />
   <meta property="og:image" content="https://coleclifford.cc/BackLoop/social/backloop_og_card.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-
-  <!-- X / Twitter Summary Large Image Card -->
+  <meta property="og:image:alt" content="BackLoop traces a path through a maze from the goal to the starting point." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="BackLoop: Multi-Hop Planning from 1-Step Local Moves" />
-  <meta
-    name="twitter:description"
-    content="Trains strictly on single short moves (zero multi-hop demos), then solves unseen mazes, crate-pushing puzzles, and invisible barriers by rippling value backward from the goal."
-  />
+  <meta name="twitter:title" content="BackLoop — Neural Planning from One-Step Moves | Cole Clifford" />
+  <meta name="twitter:description" content="BackLoop learns from single moves and plans backward from a goal. Draw a maze, run the neural planner in your browser and read Cole Clifford’s paper." />
   <meta name="twitter:image" content="https://coleclifford.cc/BackLoop/social/backloop_og_card.png" />
-
+  <meta name="twitter:image:alt" content="BackLoop traces a path through a maze from the goal to the starting point." />
+  <meta name="twitter:creator" content="@ColeClifford" />
+  <link rel="author" href="https://coleclifford.cc/" />
+  <link rel="alternate" type="application/pdf" href="https://coleclifford.cc/BackLoop/backloop_paper.pdf" />
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="canonical" href="https://coleclifford.cc/BackLoop/" />
-  <meta name="author" content="Cole Clifford" />
   <meta name="citation_title" content="BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching" />
   <meta name="citation_author" content="Cole Clifford" />
   <meta name="citation_publication_date" content="2026" />
   <meta name="citation_pdf_url" content="https://coleclifford.cc/BackLoop/backloop_paper.pdf" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@id": "https://coleclifford.cc/BackLoop/#page",
+          "@type": "WebPage",
+          "url": "https://coleclifford.cc/BackLoop/",
+          "name": "BackLoop — Neural Planning from One-Step Moves | Cole Clifford",
+          "description": "BackLoop learns from single moves and plans backward from a goal. Draw a maze, run the neural planner in your browser and read Cole Clifford’s paper.",
+          "inLanguage": "en",
+          "mainEntity": {
+            "@id": "https://coleclifford.cc/BackLoop/#paper"
+          },
+          "isPartOf": {
+            "@id": "https://coleclifford.cc/#website"
+          },
+          "primaryImageOfPage": {
+            "@type": "ImageObject",
+            "url": "https://coleclifford.cc/BackLoop/social/backloop_og_card.png",
+            "width": 1200,
+            "height": 630
+          }
+        },
+        {
+          "@id": "https://coleclifford.cc/BackLoop/#paper",
+          "@type": "ScholarlyArticle",
+          "name": "BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching",
+          "headline": "BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching",
+          "alternateName": "BackLoop",
+          "url": "https://coleclifford.cc/BackLoop/",
+          "mainEntityOfPage": {
+            "@id": "https://coleclifford.cc/BackLoop/#page"
+          },
+          "author": {
+            "@type": "Person",
+            "@id": "https://coleclifford.cc/#person",
+            "name": "Cole Clifford",
+            "url": "https://coleclifford.cc/"
+          },
+          "datePublished": "2026",
+          "creativeWorkStatus": "Preprint",
+          "inLanguage": "en",
+          "isAccessibleForFree": true,
+          "image": "https://coleclifford.cc/BackLoop/social/backloop_og_card.png",
+          "abstract": "BackLoop is a continuous neural planner trained on individual moves. It estimates which nearby states are reachable, works backward from a goal and replans when a collision reveals an invalid shortcut. Cole Clifford tested the method on navigation and crate-pushing tasks.",
+          "encoding": {
+            "@type": "MediaObject",
+            "encodingFormat": "application/pdf",
+            "contentUrl": "https://coleclifford.cc/BackLoop/backloop_paper.pdf"
+          },
+          "subjectOf": {
+            "@id": "https://coleclifford.cc/BackLoop/#code"
+          }
+        },
+        {
+          "@id": "https://coleclifford.cc/BackLoop/#code",
+          "@type": "SoftwareSourceCode",
+          "name": "BackLoop",
+          "codeRepository": "https://github.com/ColeClifford/BackLoop",
+          "url": "https://github.com/ColeClifford/BackLoop",
+          "author": {
+            "@id": "https://coleclifford.cc/#person"
+          },
+          "programmingLanguage": "Python",
+          "license": "https://github.com/ColeClifford/BackLoop/blob/main/LICENSE",
+          "about": {
+            "@id": "https://coleclifford.cc/BackLoop/#paper"
+          }
+        }
+      ]
+    }
+  </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./folio.css" />
+  <noscript>
+    <style>
+      .cover-art, .cover-links a:first-child, .figure-frame, .puzzle-strip, .copy-btn { display: none; }
+      .cover-main { display: block; align-self: center; }
+      .cover-copy { margin-inline: auto; }
+    </style>
+  </noscript>
   <script defer src="./js/folio.js"></script>
   <script defer src="./js/cover.js"></script>
 </head>
@@ -158,6 +230,7 @@
       </div>
 
       <div class="wide-col">
+        <noscript><p>The interactive maze requires JavaScript. <a href="./backloop_paper.pdf">See the maze experiments in the paper</a>.</p></noscript>
         <div class="figure-frame" id="maze" role="region" aria-label="Maze builder and walkthrough">
           <!-- Mode switcher: Live Sandbox vs Walkthrough -->
           <div class="mode-bar">
@@ -333,9 +406,11 @@
         <div class="section-kicker">Results</div>
         <h2 class="section-heading">How much does backward planning help?</h2>
         <p id="results-lead">
-          Evaluated across unseen randomized worlds and independent training seeds (all learned
-          models share the exact same strictly 1-step dataset). Use the tabs below to inspect the
-          five obstacle puzzles overall or drill into individual traps.
+          Across five obstacle tasks, the grid-free BackLoop planner solved
+          <strong>98.5% ± 2.1%</strong> of unseen mazes with collision feedback, compared with
+          <strong>79.3% ± 2.9%</strong> for the same planner without feedback. These are means
+          and sample standard deviations over five seeds, with 24 unseen worlds per task per seed.
+          The open room is reported separately.
         </p>
       </div>
 
@@ -457,7 +532,10 @@ JAX_PLATFORMS=cpu python examples/quickstart.py</pre>
         </div>
 
         <div class="section-kicker" id="bibtex" style="margin-top: 2.2rem;">Citation</div>
-        <h2 class="section-heading">BibTeX</h2>
+        <h2 class="section-heading">Cite BackLoop</h2>
+        <p><a href="./backloop_paper.pdf">BackLoop: Multi-Hop Continuous Planning via 1-Step Local Learning and Early-Exit Backward Stitching</a><br />
+          <a href="https://coleclifford.cc/">Cole Clifford</a> · Preprint · 2026</p>
+        <p id="abstract">BackLoop is a continuous neural planner trained on individual moves. It estimates which nearby states are reachable, works backward from a goal and replans when a collision reveals an invalid shortcut. Cole Clifford tested the method on navigation and crate-pushing tasks.</p>
         <div class="code-wrap">
           <button class="copy-btn" data-copy="code-bib">Copy</button>
           <pre id="code-bib">@article{clifford2026backloop,
